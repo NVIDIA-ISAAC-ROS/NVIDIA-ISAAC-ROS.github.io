@@ -95,8 +95,17 @@ Parameters
        path in that file.
    * - ``decimation``
      - ``int``
-     - ``4``
-     - Run inference every N control cycles.
+     - ``0``
+     - Run inference every N control cycles. Zero derives N from the controller update rate and
+       ``pipeline.configs.frequency``, falling back to 50 Hz when absent. The update rate must
+       then be a whole multiple of that frequency, otherwise configuring fails; set a positive
+       value to choose N explicitly.
+   * - ``use_cpu``
+     - ``bool``
+     - ``false``
+     - Run the model on a Triton CPU instance instead of the GPU. Inference runs inside the
+       control loop, so small policies on the CPU avoid GPU latency spikes, for example when
+       another model shares the GPU. Only the ``triton`` runner supports this.
    * - ``command_prefix``
      - ``string``
      - ``""``

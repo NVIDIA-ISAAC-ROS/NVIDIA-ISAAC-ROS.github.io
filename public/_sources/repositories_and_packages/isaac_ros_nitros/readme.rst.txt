@@ -50,12 +50,6 @@ Latest
 
 .. latest_update::
 
-    .. list-table::
-       :header-rows: 1
-
-       * - Date
-         - Changes
-       * - :ir_release_date_iso:`<5.0.0>`
-         - Deprecated NITROS in favor of ``rosidl::Buffer`` and the CUDA buffer backend
+    .. include:: _snippets/updates.rst
 
 .. |repo_name| replace:: Isaac ROS NITROS

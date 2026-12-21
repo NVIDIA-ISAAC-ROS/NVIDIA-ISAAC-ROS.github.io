@@ -10,7 +10,7 @@ contract. Follow :doc:`How to add custom converters
 Topic Input Converters
 ======================
 
-Topic input converters belong to ``isaac_ros_deploy_converters`` and derive from
+Topic input interfaces belong to ``isaac_ros_deploy_converters_core`` and derive from
 ``MessageToTensorConverter``.
 
 .. list-table::
@@ -25,20 +25,32 @@ Topic input converters belong to ``isaac_ros_deploy_converters`` and derive from
      - Return the fully qualified ROS message type consumed by the converter.
    * - ``convert()``
      - Convert one serialized ROS message and return a tensor in message order.
+   * - ``configure()``
+     - Optionally receive an ``InputTermLayout`` before the first conversion: the
+       input's shape and, for time-series inputs whose samples the converter provides,
+       their temporal sampling. Throw ``std::invalid_argument`` if the converter cannot
+       produce that layout.
+   * - ``convert_at()``
+     - Optionally convert the latest message for a policy evaluation at a given
+       time. The runtimes call it on every evaluation. The default calls
+       ``convert()``.
    * - ``get_tensor_spec()``
      - Optionally return element names in message order. The runtime uses them
        to reorder elements into bundle order.
+   * - ``reset()``
+     - Optionally forget state derived from earlier messages. The ``ros2_control``
+       runtime calls it on deactivation.
 
-Register factories in ``initialize_input_converters()``. A factory receives the
+Register factories from a ``ConverterPlugin``. An input factory receives the
 input source name. The first message type registered for a kind is its default.
 
 Source:
-:ir_repo:`message_to_tensor_converter.hpp <isaac_ros_deploy> <isaac_deploy/isaac_ros_deploy_converters/include/isaac_ros_deploy_converters/converters/message_to_tensor_converter.hpp>`
+:ir_repo:`message_to_tensor_converter.hpp <isaac_ros_deploy> <isaac_deploy/isaac_ros_deploy_converters_core/include/isaac_ros_deploy_converters/converters/message_to_tensor_converter.hpp>`
 
 Topic Output Converters
 =======================
 
-Topic output converters belong to ``isaac_ros_deploy_converters``. Derive from
+Topic output interfaces belong to ``isaac_ros_deploy_converters_core``. Derive from
 ``TypedOutputConverter<MsgT>`` to reuse message allocation and serialization.
 
 .. list-table::
@@ -54,12 +66,14 @@ Topic output converters belong to ``isaac_ros_deploy_converters``. Derive from
    * - ``write()``
      - Write tensor values and shared metadata into the typed message.
 
-Register factories in ``initialize_output_converters()``. A factory receives
-the bundle-declared tensor shape and may return ``nullptr`` when it does not
-support that rank.
+Register factories from a ``ConverterPlugin`` using the semantic kind and
+fully qualified ROS message type. An output factory receives the bundle-declared
+tensor shape and may return ``nullptr`` when it does not support that rank.
+Registration order determines the default when multiple message types support
+the shape.
 
 Source:
-:ir_repo:`tensor_to_message_converter.hpp <isaac_ros_deploy> <isaac_deploy/isaac_ros_deploy_converters/include/isaac_ros_deploy_converters/converters/tensor_to_message_converter.hpp>`
+:ir_repo:`tensor_to_message_converter.hpp <isaac_ros_deploy> <isaac_deploy/isaac_ros_deploy_converters_core/include/isaac_ros_deploy_converters/converters/tensor_to_message_converter.hpp>`
 
 ROS 2 Control State Interface Converters
 ========================================

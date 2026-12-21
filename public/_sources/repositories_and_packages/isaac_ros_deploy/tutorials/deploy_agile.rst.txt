@@ -127,6 +127,7 @@ We recommend validating in simulation before deploying to the real robot.
 
          This deployment path requires the **Build from Source** installation
          above because ``isaac_ros_deploy_isaac_sim_extension`` is source-only.
+         Use Isaac Sim 6.1 or later for the native virtual gantry used below.
 
       We will first have to bake a deploy USD for the G1, then launch Isaac Sim
       with the deploy extension, and then launch the controller manager with
@@ -167,8 +168,8 @@ We recommend validating in simulation before deploying to the real robot.
             $ISAAC_PATH/python.sh -m $PKG.add_ros2_bridge_to_robot \
                 --usd ${ISAAC_ROS_WS}/g1_actuators.usd --out ${ISAAC_ROS_WS}/g1_deploy.usd
 
-      #. Launch Isaac Sim with the deploy extension and the baked USD, then
-         press **Play**. Point ``--ext-folder`` at the extension's installed
+      #. Launch Isaac Sim with the deploy extension and the baked USD.
+         Point ``--ext-folder`` at the extension's installed
          ``site-packages`` directory, created by the build above:
 
          .. code:: bash
@@ -177,6 +178,14 @@ We recommend validating in simulation before deploying to the real robot.
                 --ext-folder ${ISAAC_ROS_WS}/install/isaac_ros_deploy_isaac_sim_extension/lib/python3*/site-packages \
                 --enable isaac_ros_deploy_isaac_sim_extension \
                 --/exts/isaac_ros_deploy_isaac_sim_extension/usd=${ISAAC_ROS_WS}/g1_deploy.usd
+
+      #. Before pressing **Play**, if the scene has no gantry, select the G1
+         and choose **Create > Robotics > Virtual Gantry**. Select the gantry
+         and check **Attach Body** targets the pelvis, **Articulation** targets
+         the articulation-root prim, and **Enabled** is checked. Keep the anchor
+         above the pelvis and save the scene. Press **Play** and check that the
+         rope appears. Keep support enabled until the policy is balancing,
+         then focus the viewport and press **G** to release the robot.
 
       #. In the Isaac ROS environment, bring up the AGILE controllers bound to
          the Isaac Sim topics:

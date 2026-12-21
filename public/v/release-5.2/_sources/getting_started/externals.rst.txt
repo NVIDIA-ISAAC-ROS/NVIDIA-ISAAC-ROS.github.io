@@ -1,0 +1,74 @@
+==========================================
+Integrate External Data Sources (Optional)
+==========================================
+
+This step integrates external data sources into your Isaac ROS workspace.
+
+Many Isaac ROS demos include pre-recorded rosbag data to help you get started as quickly as possible.
+
+Optionally, these demos can also be integrated with external data sources, including cameras and the Isaac Sim simulation platform.
+
+
+.. dropdown:: Sensors
+
+   Isaac ROS provides setup instructions for specific camera models from the following product lines:
+
+   - :doc:`RealSense <sensors/realsense_setup>`
+   - :doc:`StereoLabs ZED <sensors/zed_setup>`
+   - :doc:`Leopard Imaging Eagle <sensors/eagle_setup>`
+   - :doc:`Leopard Imaging Hawk <sensors/hawk_setup>`
+   - :doc:`Sensing S56C and SHF3L <sensors/sensing_thor_setup>`
+
+   Before using your own camera, :doc:`calibrate <sensors/camera_calibration>` it and configure its driver to publish
+   accurate ``CameraInfo`` messages. For cameras mounted on robots, see the
+   extrinsic calibration guides:
+
+   - :doc:`Stereo Camera on Mobile Robot <sensors/amr_extrinsic_calibration>`
+
+.. dropdown:: Isaac Sim
+
+   .. _gs_isaac_sim:
+
+   `Isaac Sim <https://developer.nvidia.com/isaac/sim>`__ is NVIDIA's robotics simulation platform powered by Omniverse.
+
+   Isaac Sim can be used to run and test the ROS 2 applications. There are two ways we can configure the system:
+
+   - **Software in the Loop (SIL)** refers to a configuration where the software being tested is not running on the target hardware platform. For example, Isaac ROS packages being tested on x86 before deployment on a Jetson device is SIL.
+
+   - **Hardware in the Loop (HIL)** refers to a configuration where the software is being tested on the target hardware platform. For example, Isaac ROS packages being tested on a Jetson device before deployment is HIL.
+
+   In both the configurations, Isaac Sim runs on a ``x86_64`` machine providing sensor data and world information.
+
+   .. tab-set::
+
+      .. tab-item:: Isaac Sim 6.0
+
+         .. include:: isaac_sim/_snippets/isaac_sim_6_x.rst
+
+      .. tab-item:: Isaac Sim 5.0 and Isaac Sim 5.1
+
+         .. include:: isaac_sim/_snippets/isaac_sim_5_x.rst
+
+   .. dropdown:: Isaac Sim Tutorial Links
+
+      .. _gs_isaac_sim_tutorial_links:
+
+      Isaac ROS includes a number of tutorials that demonstrate integration with Isaac Sim.
+
+      Each of these links takes you to a tutorial that is listed under :doc:`Repositories and Packages </repositories_and_packages/index>`. They are linked here as a reference and to help you find them faster.
+
+      .. note::
+
+         These tutorials were last validated with `Isaac Sim 6.0 <https://docs.isaacsim.omniverse.nvidia.com/6.0.0/overview/release_notes.html>`__ (recommended). They are also compatible with Isaac Sim 5.0 and `Isaac Sim 5.1 <https://docs.isaacsim.omniverse.nvidia.com/5.1.0/overview/release_notes.html>`__ releases.
+
+      -  :doc:`Tutorial for AprilTag Detection with Isaac Sim </concepts/fiducials/apriltag/tutorial_isaac_sim>`
+      -  :doc:`Tutorial for Visual SLAM with Isaac Sim </concepts/visual_slam/cuvslam/tutorial_isaac_sim>`
+      -  :doc:`Tutorial for Nvblox with Isaac Sim </concepts/scene_reconstruction/nvblox/tutorials/tutorial_isaac_sim>`
+      -  :doc:`Tutorial for DNN Object Detection with Isaac Sim </concepts/object_detection/detectnet/tutorial_isaac_sim>`
+      -  :doc:`Tutorial for SGM Stereo Disparity with Isaac Sim </concepts/stereo_depth/sgm/tutorial_isaac_sim>`
+      -  :doc:`Tutorial for DNN Stereo Depth Estimation with Isaac Sim </concepts/stereo_depth/ess/tutorial_isaac_sim>`
+      -  :doc:`Tutorial for DNN Image Segmentation with Isaac Sim </concepts/segmentation/unet/tutorial_isaac_sim>`
+      -  :doc:`Tutorial for Isaac ROS Mission Client </repositories_and_packages/isaac_ros_cloud_control/isaac_ros_mission_client/isaac_ros_mission_client>`
+      -  :doc:`Tutorial for RT-DETR with Isaac Sim </concepts/object_detection/rtdetr/tutorial_isaac_sim>`
+      -  :doc:`Tutorial for FoundationPose with Isaac Sim </concepts/pose_estimation/foundationpose/tutorial_isaac_sim>`
+      -  :doc:`Tutorial for cuMotion MoveIt Plugin with Isaac Sim </concepts/manipulation/cumotion_moveit/tutorial_isaac_sim>`

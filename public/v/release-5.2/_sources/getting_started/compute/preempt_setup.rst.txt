@@ -1,0 +1,41 @@
+============================
+PREEMPT_RT Kernel for Jetson
+============================
+
+The standard Linux kernel schedules tasks with millisecond-level granularity,
+which can introduce jitter in time-sensitive control loops. A ``PREEMPT_RT``
+kernel reduces worst-case scheduling latency to microsecond-level, providing
+the deterministic timing that real-time robot control demands.
+
+NVIDIA provides a ``PREEMPT_RT`` kernel for ``JetPack :ir_jetpack_version:``. This kernel is
+recommended for robot manipulator workflows, as many manipulator manufacturers
+require a low-latency kernel for reliable communication with their hardware.
+If your application does not involve real-time control (for example, perception-only
+pipelines), this setup is not required.
+
+Install PREEMPT_RT Kernel from Apt Server
+-------------------------------------------
+
+1. Follow instructions from `Developer guide <https://docs.nvidia.com/jetson/archives/:ir_l4t_version:/DeveloperGuide/SD/Kernel/RealTimeKernel.html>`__
+   to install the PREEMPT_RT kernel on Jetson.
+2. Check if PREEMPT_RT kernel is active by running the below command, which should return text that
+   contains ``PREEMPT RT``.
+
+    .. code:: bash
+
+        uname -a
+
+Configure Docker Arguments for Real-Time Scheduling
+----------------------------------------------------
+
+If you are running Isaac ROS in Docker container mode, you must specify additional arguments to enable real-time scheduling support. These arguments are necessary for proper thread priority management for the robot control interface, enabling low-latency communication with manipulators.
+
+Run the following command on the host to persist the Docker arguments:
+
+.. code:: bash
+
+   sudo tee -a /etc/isaac-ros-cli/.isaac_ros_dev-dockerargs > /dev/null << 'EOF'
+   --cap-add=sys_nice
+   --ulimit rtprio=99
+   --ulimit memlock=-1
+   EOF

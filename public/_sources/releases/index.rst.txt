@@ -2,6 +2,47 @@
 Release Notes
 =============
 
+Isaac ROS 5.2.0 :ir_release_date:`<5.2.0>`
+------------------------------------------
+
+Packages available as `5.2.0 Release` tagged `v5.2.0` on GitHub.
+
+What's New
+~~~~~~~~~~
+
+This is a reliability release for Isaac ROS 5.1.0. See Issues Addressed for the fixes.
+
+Issues Addressed
+~~~~~~~~~~~~~~~~
+
+This release has fixed the following known issues:
+
+- ``unitree_g1_bringup``: Fixed the bundled apple-to-plate policy by setting default upper-body joint positions that are within the policy's operating range, so the G1 starts from a pose the policy can handle. `(nvbugs/7187061)`
+- ``isaac_ros_stereo_image_proc``: Fixed the RealSense SGM launch crashing with ``VPI_ERROR_NOT_IMPLEMENTED`` when the disparity node selected the ``TEGRA`` VPI backend, by mapping it to the supported ``JETSON`` backend. `(nvbugs/6526628)`
+- ``isaac_ros_jetson_stats``: Pinned the host ``jetson-stats`` version to match the ``jtop`` client, documented the ``jtop`` service install, and made the node exit with an error when ``jtop`` fails to start. `(nvbugs/7114744)`
+- ``isaac_ros_apriltag``: Fixed intermittent stalls of the USB camera AprilTag pipeline by enabling intra-process communication in ``isaac_ros_apriltag_usb_cam.launch.py``. `(nvbugs/6928545)`
+- ``isaac_ros_nvblox``: Removed the ``dynamic_color_frame_overlay`` topic and its RViz displays, which were advertised but never published. `(nvbugs/6952207)`
+- ``isaac_ros_cumotion_moveit``: Fixed Plan & Execute failing with ``missing position for panda_joint7`` by using the current robot state from the planning scene. `(nvbugs/6930638)`
+- ``isaac_ros_franka_ompl_benchmark``: Fixed the Franka OMPL benchmark launch failing immediately by explicitly calling the Panda MoveIt configuration. `(nvbugs/6702786)`
+- ``isaac_ros_image_proc``: Fixed ``cpplint`` header ordering in the crop node test so ``colcon test`` passes. `(nvbugs/7148795)`
+- ``isaac_ros_nvblox``: Fixed the Carter Isaac Sim example not mapping, by declaring the ``DiffDrive`` motion model plugin so Nav2 configures on ROS 2 Lyrical and by publishing static TF aliases from the ``*_left_rgb`` frames to the ``*_left_optical`` frames used by the depth images. `(nvbugs/6905418)`
+- Documentation: Added a camera-agnostic calibration overview. `(nvbugs/6928411)`
+- Documentation: Replaced the removed Argus Camera with SIPL Camera in the AprilTag pipeline diagram. `(nvbugs/7200386)`
+- Documentation: Linked the multi-RealSense cuVSLAM tutorial to the configuration path. `(nvbugs/6812978)`
+- Documentation: Fixed missing tutorial pages in the release docs build. `(nvbugs/7187282)`
+
+Limitations
+~~~~~~~~~~~
+
+This release has the following known limitations:
+
+- ``isaac_ros_nvblox``: With ``foxglove_bridge`` 3.4.3 and ``rmw_fastrtps_cpp`` 9.4.9, the RealSense D455 example on Jetson Thor may log repeated ``Invalid topic name`` errors. Use ``run_foxglove:=False run_rviz:=True`` to visualize with RViz. `(nvbugs/6936523)`
+- ``isaac_ros_stereo_image_proc``: The RealSense SGM workflow with ``backend:=JETSON`` may publish no data on ``/points`` on Jetson Thor. `(nvbugs/6377079)`
+- ``isaac_ros_cuvslam``: On DGX Spark, the Isaac Sim stereo launch (``isaac_ros_visual_slam_isaac_sim.launch.py``) may fail to initialize cuVSLAM with ``Rectified stereo camera mode requires rectified stereo cameras. Rotation matrices of cameras 0 and 1 differ``, so no odometry is published on ``/visual_slam/tracking/odometry``. `(nvbugs/7180281)`
+- ``isaac_ros_teleop``: On Jetson AGX Orin, launching ``teleop_ros2_node`` from the prebuilt Debian package may fail during CloudXR startup because the experimental CloudXR runtime package does not include ``native/libcloudxr.so``. As a workaround, set ``ISAAC_TELEOP_CLOUDXR_EXP=0`` to use the stable CloudXR runtime. Teleop starts normally on Jetson Thor. `(nvbugs/6795936, nvbugs/7198501)`
+- ``isaac_ros_unitree_g1_cloud_control_bringup``: The simulation workflow in the Unitree G1 cloud control tutorial requires Isaac Sim 6.1 or later for its **Create > Robotics > Virtual Gantry** menu, which is not available in Isaac Sim 6.0.1. Isaac Sim 6.1 is not officially supported by Isaac ROS 5.2. `(nvbugs/7216192)`
+
+
 Isaac ROS 5.1.0 :ir_release_date:`<5.1.0>`
 ------------------------------------------
 
@@ -77,7 +118,7 @@ This release has the following known limitations, with workarounds available in 
 - ``isaac_ros_dnn_image_encoder``: Image preprocessing may have lower throughput and higher latency than in Isaac ROS 4.6 on Jetson Thor, Jetson AGX Orin, DGX Spark, and RTX 5070. See the :doc:`performance results </performance/index>` for current measurements. `(nvbugs/6798546)`
 - ``isaac_ros_nvblox``: The RealSense example does not integrate depth or color frames from Intel RealSense D455 cameras, resulting in empty mesh and map outputs. `(nvbugs/6786950)`
 - ``isaac_ros_teleop``: On Jetson Orin platforms, launching Isaac ROS Teleop from the prebuilt Debian package may fail because the experimental CloudXR runtime package is unavailable. As a workaround, set ``ISAAC_TELEOP_CLOUDXR_EXP=0`` to use the stable CloudXR runtime. `(nvbugs/6795936)`
-- ``isaac_ros_segment_anything``: In Virtual Environment or Bare Metal mode, SAM and MobileSAM model conversion may fail when PyTorch and ``torchvision`` are built for different CUDA major versions. As a workaround, manually install PyTorch and ``torchvision`` versions built for the CUDA version listed in the :ref:`supported platforms table <getting_started/index:System Requirements>`. `(nvbugs/6802956)`
+- ``isaac_ros_segment_anything``: In Virtual Environment or Bare Metal mode, SAM and MobileSAM model conversion may fail when PyTorch and ``torchvision`` are built for different CUDA major versions. As a workaround, manually install PyTorch and ``torchvision`` versions built for the CUDA version listed in the :ref:`supported platforms table <getting_started/requirements:System Requirements>`. `(nvbugs/6802956)`
 - ``isaac_ros_triton``: On ``x86_64``, Isaac ROS Triton built from source does not support the PyTorch backend. `(nvbugs/6803691)`
 - ``isaac_ros_yolov8``: Spurious component-loading errors may appear during startup even when the pipeline is fully functional. `(nvbugs/6803923)`
 - ``isaac_ros_cumotion_moveit``: Examples may fail to launch due to incompatibilities with upstream robot vendor packages that have not yet been certified for ROS 2 Lyrical.

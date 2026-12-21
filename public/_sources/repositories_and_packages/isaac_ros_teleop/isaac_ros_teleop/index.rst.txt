@@ -181,8 +181,6 @@ Usage
 Launch Arguments
 ^^^^^^^^^^^^^^^^
 
-This launch uses native OpenXR controllers and the G1 TriHand retargeter.
-
 .. list-table::
    :header-rows: 1
 
@@ -191,10 +189,45 @@ This launch uses native OpenXR controllers and the G1 TriHand retargeter.
      - Default
      - Description
 
+   * - ``teleop_mode``
+     - ``string``
+     - ``controller_teleop``
+     - Upstream session mode: ``controller_teleop``, ``hand_teleop``, ``controller_raw``, or ``full_body``.
+
+   * - ``hand_retargeter``
+     - ``string``
+     - ``mode_default``
+     - Robot-hand retargeter: ``trihand``, ``dexpilot``, or ``pink_ik``.
+
+   * - ``hand_tracking_provider``
+     - ``string``
+     - ``native``
+     - Hand-tracking provider: ``native`` OpenXR hands or ``manus``. MANUS requires ``hand_teleop``, or ``controller_teleop`` with ``dexpilot`` or ``pink_ik``. The live session starts and stops the plugin automatically using the standard installed plugin path.
+
+   * - ``config_asset_root``
+     - ``string``
+     - empty
+     - Directory containing ``teleop_ros2`` configs and assets. Leave empty to use the installed or source tree root. Set this to the asset root populated by ``fetch_sharpa_wave_urdfs.sh`` when using DexPilot.
+
+   * - ``pedal_collection_id``
+     - ``string``
+     - ``generic_3axis_pedal``
+     - DeviceIO foot-pedal collection used for hand-teleop locomotion.
+
    * - ``ee_pose_topic``
      - ``string``
      - ``xr_teleop/ee_poses``
      - Topic name for published end-effector poses (``teleop_ros2_interfaces/NamedPoseArray``).
+
+   * - ``hand_topic``
+     - ``string``
+     - ``xr_teleop/hand``
+     - Topic name for tracked hand poses (``teleop_ros2_interfaces/NamedPoseArray``).
+
+   * - ``full_body_topic``
+     - ``string``
+     - ``xr_teleop/full_body``
+     - Topic name for full-body tracking output.
 
    * - ``root_twist_topic``
      - ``string``
@@ -214,7 +247,7 @@ This launch uses native OpenXR controllers and the G1 TriHand retargeter.
    * - ``finger_joints_topic``
      - ``string``
      - ``xr_teleop/finger_joints``
-     - Topic name for retargeted G1 TriHand finger joints (``sensor_msgs/JointState``).
+     - Topic name for retargeted hand joint angles (``sensor_msgs/JointState``).
 
    * - ``controller_data_topic``
      - ``string``
@@ -251,14 +284,14 @@ This launch uses native OpenXR controllers and the G1 TriHand retargeter.
      - ``["left_hand_thumb_0_joint","left_hand_thumb_1_joint","left_hand_thumb_2_joint","left_hand_index_0_joint","left_hand_index_1_joint","left_hand_middle_0_joint","left_hand_middle_1_joint"]``
      - Left-hand finger joint names in TriHand retargeter order: thumb_rotation, thumb_proximal,
        thumb_distal, index_proximal, index_distal, middle_proximal, middle_distal. Pass ``[]`` to
-       use the TriHand retargeter's default aliases.
+       use the selected retargeter's default aliases.
 
    * - ``right_finger_joint_names``
      - ``string``
      - ``["right_hand_thumb_0_joint","right_hand_thumb_1_joint","right_hand_thumb_2_joint","right_hand_index_0_joint","right_hand_index_1_joint","right_hand_middle_0_joint","right_hand_middle_1_joint"]``
      - Right-hand finger joint names in TriHand retargeter order: thumb_rotation, thumb_proximal,
        thumb_distal, index_proximal, index_distal, middle_proximal, middle_distal. Pass ``[]`` to
-       use the TriHand retargeter's default aliases.
+       use the selected retargeter's default aliases.
 
    * - ``transform_rotation``
      - ``string``
@@ -322,7 +355,7 @@ ROS Topics Published
      - Description
 
    * - ``ee_pose_topic``
-     - ``teleop_ros2_interfaces/NamedPoseArray``
+     - :doc:`teleop_ros2_interfaces/NamedPoseArray <../teleop_ros2_interfaces/index>`
      - Named poses of the wrists or end-effectors, with ``left`` and ``right`` entries.
 
    * - ``root_twist_topic``

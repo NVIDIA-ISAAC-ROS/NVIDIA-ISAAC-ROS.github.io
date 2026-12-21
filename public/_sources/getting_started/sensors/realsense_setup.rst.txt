@@ -15,9 +15,9 @@ D415              ✗
 
 .. note::
 
-   * It is required to use RealSense firmware `version 5.16.0.1 <https://dev.realsenseai.com/docs/firmware-releases-d400>`__,
-     `librealsense SDK` `version v2.56.3 <https://github.com/realsenseai/librealsense/releases/tag/v2.56.3>`__
-     and `realsense-ros` driver `version r/4.56.3 <https://github.com/realsenseai/realsense-ros/tree/r/4.56.3>`__.
+   * It is required to use RealSense firmware `version 5.17.3.10 <https://dev.realsenseai.com/docs/firmware-releases-d400>`__,
+     `librealsense SDK` `version v2.59.1 (beta) <https://github.com/realsenseai/librealsense/releases/tag/v2.59.1>`__
+     and `realsense-ros` driver `version 4.59.1 (beta) <https://github.com/realsenseai/realsense-ros/tree/4.59.1>`__.
      **Any deviation from these versions may break or degrade the performance of Isaac ROS examples.**
 
    * It is required to use USB3 ports and cables to run the cameras at higher resolutions and frame rates that some applications expect.
@@ -39,13 +39,17 @@ This tutorial assumes that you have completed the instructions in :doc:`Develope
 
    .. code:: bash
 
-      wget https://raw.githubusercontent.com/realsenseai/librealsense/v2.56.3/config/99-realsense-libusb.rules && \
+      wget https://raw.githubusercontent.com/realsenseai/librealsense/v2.59.1/config/99-realsense-libusb.rules && \
       sudo mv 99-realsense-libusb.rules /etc/udev/rules.d/ && \
       sudo udevadm control --reload-rules && sudo udevadm trigger && echo "Successfully added udev rules"
 
    Verify that you have ``Successfully added udev rules`` in the output, which indicates all commands were successful.
 
 #. Configure the Isaac ROS environment to include ``librealsense SDK`` and ``realsense-ros``:
+
+   These guide builds ``librealsense`` with CUDA enabled for accelerated processing and the `RSUSB backend <https://github.com/realsenseai/librealsense/blob/v2.59.1/doc/installation_jetson.md#building-from-source-using-rsusb-backend>`__ to avoid kernel driver patches tied to specific kernel versions for ease of compatibility and portability.
+
+   If performance and stability with multiple RealSense cameras are critical, you can instead build ``librealsense`` with the kernel driver patched `backend <https://github.com/realsenseai/librealsense/blob/v2.59.1/doc/installation_jetson.md#building-from-source-using-native-backend>`__ at your own risk. This guide does not cover that configuration, so if problems arise, contact the RealSense team for support.
 
    .. tab-set::
 
@@ -113,7 +117,7 @@ This tutorial assumes that you have completed the instructions in :doc:`Develope
 
       rs-enumerate-devices
 
-   Verify that this returns information about all connected RealSense cameras.
+   Verify that this returns information about all connected RealSense cameras and that ``Firmware Version`` is the expected version. If needed, follow the :ref:`firmware update instructions <realsense-version-check>`.
 
    .. note::
 

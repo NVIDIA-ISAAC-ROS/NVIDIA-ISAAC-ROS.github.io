@@ -1,0 +1,44 @@
+==================================
+Select Environment Isolation Mode
+==================================
+
+This step selects the environment isolation mode for your Isaac ROS workspace.
+
+Based on your use case, decide on an appropriate level of isolation between Isaac ROS and your host system:
+
+.. tip::
+
+   **Docker** is the recommended option for most situations. It provides the highest level of isolation from your host system.
+
+   In Virtual Environment or Bare Metal mode, you may need to remove existing packages from your host system to avoid version conflicts with Isaac ROS and its dependencies.
+
+.. important::
+
+   On Jetson AGX Orin, we recommend placing the root filesystem on an NVMe SSD when
+   using Virtual Environment or Bare Metal modes. These modes install
+   Isaac ROS dependencies, including ML frameworks, on the root filesystem and can
+   exceed the default eMMC capacity.
+
+.. list-table::
+   :header-rows: 1
+   :widths: 25 25 25 25
+
+   * - Mode
+     - Debian packages
+     - Python ``pip`` packages
+     - Isolation
+   * - **Docker (recommended)**
+     - Installed inside the container (host unaffected)
+     - Installed inside the container (host unaffected)
+     - High (full container isolation)
+   * - Virtual Environment
+     - Installed on host using ``apt``
+     - Installed into Isaac ROS virtual environment (isolated from system Python)
+     - Medium
+   * - Bare Metal
+     - Installed on host using ``apt``
+     - Installed into system Python ``site-packages``
+     - None
+
+This selection will inform subsequent steps in the setup process.
+

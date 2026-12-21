@@ -1,0 +1,104 @@
+=================
+Reference Motions
+=================
+
+A reference motion is a time-varying target, such as joint positions and body poses,
+that a tracking policy follows. Motion-tracking policies for humanoids (for example,
+`SONIC <https://nvlabs.github.io/GEAR-SONIC/>`__ or
+`ProtoMotions <https://github.com/NVlabs/ProtoMotions>`__ trackers) need this target as part
+of their input at every step, often including a short preview of where the motion goes next.
+
+Isaac ROS Deploy separates who produces a reference motion from who consumes it. Any
+producer publishes the same message, ``ReferenceMotionTrajectory``, and the policy
+input converters sample it at the times the policy needs. A motion file player and an
+online motion generator are therefore interchangeable from the policy's point of view.
+
+.. mermaid::
+
+   flowchart LR
+      P["Motion file player"] --> T["ReferenceMotionTrajectory"]
+      G["Online motion generator"] --> T
+      T --> C["Trajectory converters"]
+      C --> R["LEAPP runtime"]
+
+The trajectory contract
+=======================
+
+A ``ReferenceMotionTrajectory`` describes the reference over a time window. Sample
+``i`` is the reference at ``header.stamp + time_offsets[i]``. Joint names and body names
+appear once, and the per-sample values are flattened row-major arrays:
+
+- ``joint_positions`` and optional ``joint_velocities``, one row of joints per sample.
+- ``body_poses`` and optional ``body_twists``, one row of bodies per sample, expressed
+  in ``header.frame_id``.
+
+Producers choose the horizon, the sample spacing, and the publish rate. A producer can
+publish a new, overlapping window at any time, for example after replanning. The message
+is defined in the ``isaac_ros_deploy_interfaces`` package.
+
+Consuming a trajectory in a policy
+==================================
+
+Input terms read a trajectory through the ``command/joint/*`` and ``command/body/*``
+kinds when their ``source_message_type`` is
+``isaac_ros_deploy_interfaces/msg/ReferenceMotionTrajectory``. The converters track the
+most recent trajectory and sample it at the policy's evaluation time, so the reference
+stays in step with the policy even when the producer publishes at a different rate.
+
+The LEAPP term metadata of an input decides at which times the reference is sampled:
+
+- An input without temporal metadata holds a single sample: the reference at the
+  evaluation time.
+- An input with temporal metadata holds a preview of the reference. Its ``element_names``
+  mark the axis right after the batch axis as ``__temporal_axis__``, and its
+  ``temporal_period_ms`` sets the spacing of the samples. Entry ``k`` on that axis is the
+  reference ``k`` periods after the evaluation time.
+
+For example, the following input receives the positions of two joints at the evaluation
+time and 20 ms, 40 ms, and 60 ms later:
+
+.. code-block:: yaml
+
+   - name: reference_joint_positions
+     kind: command/joint/position
+     shape: [1, 4, 2]
+     element_names:
+     - __temporal_axis__
+     - [left_knee_joint, right_knee_joint]
+     temporal_period_ms: 20
+
+Several inputs can read the same trajectory source, for example to select different joints,
+if they request the same sample times.
+
+The converters interpolate between trajectory samples. Positions and velocities are
+interpolated linearly, and rotations are interpolated by slerp. Outside the trajectory
+window they hold the first or last sample. The trajectory carries its joint and body
+names, so the runtime reorders joints and bodies into the policy's order, independent of
+the producer's order.
+
+When a new trajectory arrives, the converters cross-fade from the reference they output so
+far to the new trajectory over 0.1 s instead of switching abruptly. Each quantity fades on
+its own, so during a fade the velocity reference is not the derivative of the position
+reference. A producer that replaces its plan should publish a window that agrees with the
+previous one near the current time, so that the fade is small.
+
+A trajectory that changes the joint or body names, or the frame, is rejected, and so is a
+trajectory that lacks the joints, bodies, or velocities an input needs. While the latest
+trajectory is rejected, the ``ros2_control`` runtime holds as it does for a stale input, or
+stays inactive if it has not activated yet. Like other topic inputs, trajectories are
+subject to the runtime's stale-input timeout. For the ``ros2_control`` runtime, refer to
+:doc:`ros2_control_runtime`.
+
+Generating motions online
+=========================
+
+An online motion generator, such as a learned motion model or a planner, plugs into the
+same stack by publishing ``ReferenceMotionTrajectory`` messages. It does not need a
+custom message or converter. Publishing overlapping windows that start at the current
+time lets the converters cross-fade between successive plans.
+
+Related pages
+=============
+
+- :doc:`converters` explains how ``kind`` values select converters.
+- :doc:`../reference/converter_catalog` lists the reference motion kinds and messages.

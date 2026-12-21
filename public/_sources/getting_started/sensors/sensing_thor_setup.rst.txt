@@ -103,6 +103,12 @@ Install the Sensing SIPL Drivers
 
 #. When using these cameras, apply the following every boot to set ``MAXN`` power mode and lock the clocks to improve capture stability when under load:
 
+   .. _sensing_thor_power_settings:
+
+   Sensing camera capture on Jetson Thor has been validated in MAXN mode with clocks
+   locked to avoid a known capture timeout issue when load is high while multiple
+   cameras are streaming.
+
    .. code:: bash
 
       sudo nvpmodel -m 0
@@ -148,5 +154,5 @@ To build and run the cameras with Isaac ROS, refer to the
 Troubleshooting
 ---------------
 
-If the cameras fail to initialize, check the ``i2c`` and ``gpio`` group permissions.
-Refer to :ref:`sipl_camera_group_permissions` for the permission setup.
+If the cameras fail to initialize, check the ``video``, ``i2c``, and ``gpio`` group permissions.
+Refer to :ref:`Set Up Development Environment <sipl_camera_device_permissions>` in the Isaac ROS SIPL Camera documentation for the permission setup.

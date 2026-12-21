@@ -1,0 +1,171 @@
+==================
+Create a Workspace
+==================
+
+This step creates a directory structure for your Isaac ROS workspace.
+
+.. tab-set::
+
+   .. tab-item:: x86 Platforms
+      :sync: x86
+
+      Create a ROS 2 workspace for experimenting with Isaac ROS:
+
+      .. code:: bash
+
+         mkdir -p  ~/workspaces/isaac_ros-dev/src
+         echo 'export ISAAC_ROS_WS="${ISAAC_ROS_WS:-${HOME}/workspaces/isaac_ros-dev/}"' >> ~/.bashrc
+         source ~/.bashrc
+
+   .. tab-item:: Jetson Platforms
+      :sync: jetson
+
+      .. tab-set::
+
+         .. tab-item:: Jetson AGX Thor
+            :sync: thor
+
+            Create a ROS 2 workspace for experimenting with Isaac ROS:
+
+            .. code:: bash
+
+               mkdir -p  ~/workspaces/isaac_ros-dev/src
+               echo 'export ISAAC_ROS_WS="${ISAAC_ROS_WS:-${HOME}/workspaces/isaac_ros-dev/}"' >> ~/.bashrc
+               source ~/.bashrc
+
+         .. tab-item:: Jetson AGX Orin
+            :sync: orin
+
+            If the BSP is installed on eMMC rather than NVMe, install an SSD using the
+            :doc:`Jetson Storage Setup </getting_started/compute/jetson_storage>` instructions,
+            then create the workspace on the SSD:
+
+            .. code:: bash
+
+               mkdir -p  /mnt/ssd/workspaces/isaac_ros-dev/src
+               echo 'export ISAAC_ROS_WS="${ISAAC_ROS_WS:-/mnt/ssd/workspaces/isaac_ros-dev/}"' >> ~/.bashrc
+               source ~/.bashrc
+
+            If the BSP is installed on NVMe, create the workspace in your home directory:
+
+            .. code:: bash
+
+               mkdir -p  ~/workspaces/isaac_ros-dev/src
+               echo 'export ISAAC_ROS_WS="${ISAAC_ROS_WS:-${HOME}/workspaces/isaac_ros-dev/}"' >> ~/.bashrc
+               source ~/.bashrc
+
+   .. tab-item:: DGX Spark Platforms
+      :sync: dgx_spark
+
+      Create a ROS 2 workspace for experimenting with Isaac ROS:
+
+      .. code:: bash
+
+         mkdir -p  ~/workspaces/isaac_ros-dev/src
+         echo 'export ISAAC_ROS_WS="${ISAAC_ROS_WS:-${HOME}/workspaces/isaac_ros-dev/}"' >> ~/.bashrc
+         source ~/.bashrc
+
+.. conditional_render:: internal
+
+   .. _isaac-ros-internal-monorepo-setup:
+
+   .. rubric:: NVIDIA Internal Monorepo Setup
+
+   Use this workflow when developing Isaac ROS packages from the internal GitLab monorepo.
+   The public workflow clones one or more GitHub repositories under ``${ISAAC_ROS_WS}/src``
+   and installs dependencies with ``rosdep``. The internal workflow clones the monorepo
+   once and builds the required packages from source.
+
+   #. Clone the Isaac monorepo:
+
+      .. code:: bash
+
+         mkdir -p ~/workspaces
+         cd ~/workspaces
+         git clone --recurse-submodules ssh://git@gitlab-master.nvidia.com:12051/Isaac/isaac.git
+
+   #. Configure ``ISAAC_ROS_WS`` to point at the monorepo ROS workspace:
+
+      .. code:: bash
+
+         echo 'export ISAAC_ROS_WS="${ISAAC_ROS_WS:-${HOME}/workspaces/isaac/}"' >> ~/.bashrc
+         source ~/.bashrc
+
+   #. Configure any additional Isaac ROS CLI Docker image layers needed for your
+      development workflow:
+
+      .. code:: bash
+
+         mkdir -p ~/.config/isaac-ros-cli
+         ${EDITOR:-vi} ~/.config/isaac-ros-cli/config.yaml
+
+      The internal monorepo provides the following prebuilt image keys for
+      common workflows:
+
+      .. list-table::
+         :header-rows: 1
+
+         * - Image Key
+           - Workflow
+         * - ``ros_eng``
+           - Shared ROS / Isaac ROS engineering tooling. Recommended baseline
+             for monorepo development.
+         * - ``gr00t_workflow``
+           - GR00T and Unitree G1 development. Pre-caches dependencies for
+             ``isaac_ros_deploy``, ``isaac_ros_robots``,
+             ``isaac_ros_learned_policies``, and ``isaac_ros_physical_ai``
+             packages.
+
+      Add the layers you need to ``additional_image_keys``. For example, for
+      GR00T and Unitree G1 development:
+
+      .. code:: yaml
+
+         version: 2
+
+         docker:
+           image:
+             additional_image_keys:
+               - ros_eng
+               - gr00t_workflow
+
+      See :ref:`concepts/dev_env/index:Docker Mode Configuration` for the
+      configuration schema and :ref:`Custom Docker Image Layers
+      <custom-docker-image-layers>` for instructions on creating new layers.
+
+   #. If you have multiple clones of the monorepo on the same machine and want a
+      different Docker configuration per clone, use a per-repository config file
+      at ``${ISAAC_ROS_WS}/.isaac-ros-cli/config.yaml``. For example, set a unique
+      Docker container name for each clone:
+
+      .. code:: yaml
+
+         version: 2
+
+         docker:
+           run:
+             container_name: isaac_ros_dev_container_<unique_suffix>
+
+      See :ref:`Isaac ROS CLI Configuration Files <isaac-ros-cli-configuration-files>`
+      for the full configuration layering rules and supported scopes.
+
+   #. Authenticate to the internal Docker image registry:
+
+      .. code:: bash
+
+         docker login gitlab-master.nvidia.com:5005
+
+      Create a personal access token from `GitLab personal access tokens
+      <https://gitlab-master.nvidia.com/-/user_settings/personal_access_tokens>`__
+      by clicking **Add new token** and selecting the ``read_registry`` scope.
+      Use your GitLab username and the token as the Docker login password.
+
+   #. Activate the development environment and build the package you are working on:
+
+      .. code:: bash
+
+         isaac-ros activate --build-local
+         cd ${ISAAC_ROS_WS}
+         colcon build --symlink-install --packages-up-to <package_name>
+         source install/setup.bash
+

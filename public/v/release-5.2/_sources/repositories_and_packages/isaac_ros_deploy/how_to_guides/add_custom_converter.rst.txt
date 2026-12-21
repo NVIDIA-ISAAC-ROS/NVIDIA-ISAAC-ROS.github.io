@@ -1,0 +1,156 @@
+============================
+How to add custom converters
+============================
+
+Converters translate between robot signals and policy tensors. Isaac ROS Deploy
+already provides converters for the most common use cases, but you can also add
+your own. See the :doc:`converter catalog <../reference/converter_catalog>` for
+all existing converters, and add a custom converter when a bundle uses a semantic
+``kind`` that is not listed there.
+
+There are four converter types, grouped by runtime and direction:
+
+- Topic input converters turn ROS messages into tensors.
+- Topic output converters turn tensors into ROS messages.
+- ROS2 Control state interface converters read hardware state interfaces into
+  tensors.
+- ROS2 Control command interface converters write output tensors to hardware
+  command interfaces.
+
+The :doc:`converter extension reference <../reference/converter_interfaces>`
+lists the base class, required overrides, and registration point for every type.
+
+1. Choose the converter type
+============================
+
+Choose the row that matches the runtime and data direction:
+
+.. list-table::
+   :header-rows: 1
+   :widths: 25 30 45
+
+   * - Runtime
+     - Direction
+     - Converter type
+   * - ROS 2 node
+     - ROS message to policy tensor
+     - Topic input
+   * - ROS 2 node
+     - Policy tensor to ROS message
+     - Topic output
+   * - ROS 2 Control
+     - State interface to policy tensor
+     - State interface
+   * - ROS 2 Control
+     - Policy tensor to command interface
+     - Command interface
+
+2. Start from a built-in converter
+==================================
+
+Copy the converter that matches the type you chose in step 1 and that has a
+similar tensor shape:
+
+.. list-table::
+   :header-rows: 1
+   :widths: 30 70
+
+   * - Converter type
+     - Starter source
+   * - Topic input
+     - :ir_repo:`message_to_tensor_converters.cpp <isaac_ros_deploy> <isaac_deploy/isaac_ros_deploy_converters/src/converters/message_to_tensor_converters.cpp>`
+   * - Topic output
+     - :ir_repo:`tensor_to_message_converters.cpp <isaac_ros_deploy> <isaac_deploy/isaac_ros_deploy_converters/src/converters/tensor_to_message_converters.cpp>`
+   * - State interface
+     - :ir_repo:`state_interface_converters.cpp <isaac_ros_deploy> <isaac_deploy/isaac_ros_deploy_ros2_control/src/converters/state_interface_converters.cpp>`
+   * - Command interface
+     - :ir_repo:`command_interface_converters.cpp <isaac_ros_deploy> <isaac_deploy/isaac_ros_deploy_ros2_control/src/converters/command_interface_converters.cpp>`
+
+When you adapt the copy:
+
+- Keep the converter stateless.
+- Return or write values in the transport's native order. The runtime reorders
+  named elements from the converter's tensor specification when needed.
+
+3. Implement the interface and register the kind
+================================================
+
+1. Implement the methods for your converter type in the
+   :doc:`converter extension reference <../reference/converter_interfaces>`.
+2. Register topic factories from a ``ConverterPlugin`` as shown in step 4.
+   Register ROS 2 Control factories in the matching
+   ``initialize_*_converters()`` function. Use the LEAPP semantic ``kind`` as
+   the registry key.
+
+Follow these type-specific registration rules:
+
+- **Topic input:** The first message type registered for a ``kind`` is the
+  default. Register extra message types under the same ``kind`` when launch
+  files must select them with ``source_message_type``.
+- **Topic output:** Call ``register_converter(kind, message_type, factory)``.
+  Use a fully qualified message type such as ``geometry_msgs/msg/TwistStamped``.
+  Register a separate factory for each message type supported by the same kind.
+  Each factory receives the output's tensor shape and must return ``nullptr``
+  if it cannot handle that shape.
+
+  Without an explicit selection, the first registered factory that supports
+  the shape is used. A factory registered through the two-argument
+  ``register_converter(kind, factory)`` overload takes priority for this default
+  lookup. Typed registrations remain available for explicit selection.
+
+  To select a registered message type at launch, use
+  ``output_message_type:=velocity_command_output:geometry_msgs/msg/TwistStamped``.
+  Replace ``velocity_command_output`` with the output's name in the bundle,
+  not its kind. Use ``output_to_topic`` separately to choose the publication topic.
+- **Command interface:** Follow the built-in name chaining. Add
+  ``prefix + "/"`` only when ``prefix`` is nonempty, and append ``suffix`` to
+  the interface type. For example, the prefix ``safety_controller`` and suffix
+  ``_raw`` produce ``safety_controller/left_knee/temperature_raw``.
+
+4. Add a topic converter from another package
+=============================================
+
+Downstream ROS packages can add topic converters without changing
+``isaac_ros_deploy_converters``. Depend on
+``isaac_ros_deploy_converters_core``, implement ``ConverterPlugin``, register
+input and output factories, and export the class with ``pluginlib``:
+
+.. code-block:: cpp
+
+   class MyConverterPlugin : public isaac_ros_deploy_converters::ConverterPlugin
+   {
+   public:
+     void register_converters(
+       isaac_ros_deploy_converters::MessageToTensorConverterRegistry & inputs,
+       isaac_ros_deploy_converters::OutputConverterRegistry & outputs) override;
+   };
+
+   PLUGINLIB_EXPORT_CLASS(
+     MyConverterPlugin, isaac_ros_deploy_converters::ConverterPlugin)
+
+Declare the class in a plugin XML file with
+``isaac_ros_deploy_converters::ConverterPlugin`` as its base class, then export
+that file from CMake:
+
+.. code-block:: cmake
+
+   pluginlib_export_plugin_description_file(
+     isaac_ros_deploy_converters_core converter_plugins.xml)
+
+Installed plugins are discovered automatically when an input or output builder
+starts. Both registries support multiple ROS message types for the same semantic
+kind. Register output factories with ``(kind, message_type, factory)`` and select
+them with ``output_message_type.<output_name>``; inputs use
+``source_message_type.<source_name>``. A duplicate ``(kind, message_type)`` is an
+error, not an override: the offending plugin's registrations are discarded in
+both directions. The built-in plugin loads first to preserve existing defaults;
+other plugins load in class-name order. Within a plugin, registration order
+determines the default type (and output factories may decline unsupported
+shapes). The built-in plugin in ``isaac_ros_deploy_converters`` is the reference
+implementation.
+
+For a complete downstream package, see
+``isaac_ros_deploy_converter_test_plugins``. It contains the ``package.xml``,
+``CMakeLists.txt``, ``BUILD.bazel``, and plugin XML that a separate package needs
+to build and register a converter plugin with ``colcon`` or ``bazel``. The Isaac ROS
+Deploy tests use this package to load converters through the input builder.

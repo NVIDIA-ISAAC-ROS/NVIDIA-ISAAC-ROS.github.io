@@ -75,16 +75,17 @@ Prerequisites
   ``network_interface``.
 - An Intel RealSense D435 mounted on the robot (the default localization
   camera).
-- The real-hardware host prerequisites. This stack reuses the GR00T + AGILE
-  inference graph, so complete
+- The real-hardware host prerequisite. This stack reuses the GR00T + AGILE
+  inference graph, so complete real-time scheduling (``--ulimit rtprio=99`` on
+  the Jetson AGX Thor) in
   :ref:`Real-Hardware Prerequisite Details <isaac-ros-unitree-g1-gr00t-real-hardware-prerequisites>`
-  (CUDA MPS and real-time scheduling, ``--ulimit rtprio=99``, on the Jetson AGX
-  Thor) before ``isaac-ros activate``.
+  before ``isaac-ros activate``.
 - GR00T manipulation through cloud control is supported on real hardware only.
 
 **Simulation only**:
 
-- An x86_64 host with an NVIDIA GPU and Isaac Sim installed. Set
+- An x86_64 host with an NVIDIA GPU and Isaac Sim 6.1 or later installed for
+  native virtual gantry support. Set
   ``ISAAC_PATH`` to the Isaac Sim install root (the directory that contains
   ``isaac-sim.sh`` and ``python.sh``).
 - A prebuilt G1 navigation USD.
@@ -440,7 +441,8 @@ it for simulation.
    .. tab:: Isaac Sim
 
       Start Isaac Sim **first** with the G1 navigation USD loaded through the Isaac
-      ROS Deploy Isaac Sim extension, then press **Play**. Then launch the
+      ROS Deploy Isaac Sim extension, configure the native gantry, and press
+      **Play**. Then launch the
       cloud control stack with ``hardware_type:=isaacsim``.
 
       #. Set the Isaac Sim deploy-extension environment and point ``DEPLOY_USD``
@@ -456,8 +458,8 @@ it for simulation.
 
             export DEPLOY_USD=https://omniverse-content-production.s3-us-west-2.amazonaws.com/Assets/Isaac/6.0/Isaac/Samples/ROS2/Scenario/g1_ros_navigation.usd
             export PYTHONPATH=${ISAAC_ROS_WS}/src/isaac_ros_deploy/isaac_deploy/isaac_ros_deploy_isaac_sim_extension:$PYTHONPATH
-            export LD_LIBRARY_PATH=$ISAAC_PATH/exts/isaacsim.ros2.core/:ir_ros_distro:/lib:$LD_LIBRARY_PATH
-            export ROS_DISTRO=:ir_ros_distro:
+            export LD_LIBRARY_PATH=$ISAAC_PATH/exts/isaacsim.ros2.core/jazzy/lib:$LD_LIBRARY_PATH
+            export ROS_DISTRO=jazzy
             export RMW_IMPLEMENTATION=rmw_fastrtps_cpp
 
       #. Launch Isaac Sim with the deploy extension and the prebuilt deploy USD.
@@ -471,16 +473,21 @@ it for simulation.
                 --enable isaac_ros_deploy_isaac_sim_extension \
                 --/exts/isaac_ros_deploy_isaac_sim_extension/usd=${DEPLOY_USD}
 
-      #. Wait until the Isaac Sim log prints ``app ready``, then press
-         **Play**.
+      #. From the top menu choose **Create > Robotics > Virtual Gantry** before pressing **Play**. Select
+         the `/World/VirtualGantry` and check **Attach Body** targets the pelvis, **Articulation**
+         targets its articulation-root prim, and **Enabled** is checked. Keep
+         the anchor above the pelvis.
+
+      #. Confirm the virtual gantry is enabled then press **Play**.
 
          .. important::
 
             Pressing **Play** starts the physics timeline and the ROS 2 bridge. Until
             the timeline is running, the simulation clock does not advance, live
             joint-state and IMU data are not produced, and the controllers may wait
-            or time out. The virtual gantry also applies support during physics
-            steps, so do not disengage it until the policy is active and balancing.
+            or time out. Check that the native gantry's rope and anchor are
+            visible and that support is enabled. Keep it engaged until the
+            policy is active and balancing.
 
       #. Open **another** sourced terminal and launch the cloud control stack:
 
@@ -509,26 +516,26 @@ it for simulation.
                 serial_number:=g1_0 \
                 init_pose_x:=0.0 init_pose_y:=0.0 init_pose_yaw:=0.0
 
+      #. Open **another** sourced terminal and publish one zero-velocity command to
+         activate the AGILE inference controller:
+
+         .. code-block:: bash
+
+            ros2 topic pub --once /cmd_vel geometry_msgs/msg/Twist '{}'
+
+         Wait for ``Core InferenceController activated`` in the robot stack log.
+
       #. Open **another** sourced terminal and enable the AGILE locomotion policy:
 
          .. code-block:: bash
 
             ros2 param set /safety_controller_lower_body blend_ratio 1.0
 
-      #. Open **another** sourced terminal and send zero-velocity commands to
-         activate the AGILE inference controller and start balancing:
-
-         .. code-block:: bash
-
-            ros2 topic pub /cmd_vel geometry_msgs/msg/Twist '{}'
-
          Verify that the policy is balancing the robot before proceeding.
 
       #. After the policy is balancing, focus the Isaac Sim viewport and press
-         **G** to disengage the virtual gantry and let the robot stand on its
-         own. Stop the manual velocity publisher before submitting a cloud
-         navigation mission so that it does not compete with navigation
-         commands.
+         **G** to disengage Isaac Sim's native virtual gantry and let the robot
+         stand on its own.
 
 Enable the Policies (Real Robot Only)
 ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
