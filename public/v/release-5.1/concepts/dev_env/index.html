@@ -32,7 +32,7 @@
 <link href="../../_static/styles/pydata-sphinx-theme.css?digest=55c26ed414f5f8a31ebb" rel="stylesheet" />
 
     <link rel="stylesheet" type="text/css" href="../../_static/pygments.css?v=8f2a1f02" />
-    <link rel="stylesheet" type="text/css" href="../../_static/styles/nvidia-sphinx-theme.css?v=df3ac72c" />
+    <link rel="stylesheet" type="text/css" href="../../_static/styles/nvidia-sphinx-theme.css?v=933278ad" />
     <link rel="stylesheet" type="text/css" href="../../_static/copybutton.css?v=76b2166b" />
     <link rel="stylesheet" type="text/css" href="../../_static/sphinx-new-tab-link.css?v=d87cb1ac" />
     <link rel="stylesheet" type="text/css" href="../../_static/sphinx-design.min.css?v=6a604523" />
@@ -44,6 +44,8 @@
   <link rel="preload" as="script" href="../../_static/scripts/bootstrap.js?digest=55c26ed414f5f8a31ebb" />
 <link rel="preload" as="script" href="../../_static/scripts/pydata-sphinx-theme.js?digest=55c26ed414f5f8a31ebb" />
 
+
+
     <script src="../../_static/documentation_options.js?v=5929fcd5"></script>
     <script src="../../_static/doctools.js?v=9a2dae69"></script>
     <script src="../../_static/sphinx_highlight.js?v=dc90522c"></script>
@@ -54,17 +56,20 @@
     <script>DOCUMENTATION_OPTIONS.pagename = 'concepts/dev_env/index';</script>
     <script>DOCUMENTATION_OPTIONS.search_as_you_type = false;</script>
     <script>mermaid.initialize({"startOnLoad": true})</script>
+
     <link rel="icon" href="../../_static/isaac_ros_logo.png"/>
+
     <link rel="index" title="Index" href="../../genindex.html" />
     <link rel="search" title="Search" href="../../search.html" />
     <link rel="next" title="DNN Inference" href="../dnn_inference/index.html" />
     <link rel="prev" title="Cloud Control" href="../cloud_control/index.html" />
 
 
+
   <meta name="viewport" content="width=device-width, initial-scale=1"/>
   <meta name="docsearch:language" content="en"/>
   <meta name="docsearch:version" content="" />
-    <meta name="docbuild:last-update" content="Nov 17, 2026"/>
+    <meta name="docbuild:last-update" content="Dec 21, 2026"/>
   
     
     <script src="../../_static/searchtools.js"></script>
@@ -76,7 +81,10 @@
 <script src="https://assets.adobedtm.com/5d4962a43b79/814eb6e9b4e1/launch-4bc07f1e0b0b.min.js"></script>
 
   </head>
+
   <body data-default-mode="">
+
+
   
   
   <div id="pst-skip-link" class="skip-link d-print-none"><a href="#main-content">Skip to main content</a></div>
@@ -705,6 +713,7 @@
     role="listbox" aria-labelledby="pst-version-switcher-button-2">
     <dl>
         <dd><a href="index.html">release-5.1</a></dd>
+        <dd><a href="../../../release-5.2/concepts/dev_env/index.html">release-5.2</a></dd>
         <dd><a href="../../../../concepts/dev_env/index.html">latest</a></dd>
         <dd><a href="../../../release-2.1/index.html">release-2.1</a></dd>
         <dd><a href="../../../release-3.1/index.html">release-3.1</a></dd>
@@ -897,7 +906,7 @@
 <td><p>Dependencies for RealSense cameras.</p></td>
 </tr>
 <tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">gr00t_workflow</span></code></p></td>
-<td><p>Dependencies for GR00T Workflow. Isaac ROS Physical AI packages, such as <code class="docutils literal notranslate"><span class="pre">ros-lyrical-isaac-ros-unitree-g1-*</span></code> and <code class="docutils literal notranslate"><span class="pre">ros-lyrical-realsense2-*</span></code></p></td>
+<td><p>Dependencies for GR00T Workflow. Isaac ROS Physical AI packages, such as <code class="docutils literal notranslate"><span class="pre">ros-jazzy-isaac-ros-unitree-g1-*</span></code> and <code class="docutils literal notranslate"><span class="pre">ros-jazzy-realsense2-*</span></code></p></td>
 </tr>
 </tbody>
 </table>
@@ -940,15 +949,15 @@ of your choice:</p>
 <span class="k">FROM</span><span class="w"> </span><span class="s">${BASE_IMAGE}</span>
 
 <span class="k">ARG</span><span class="w"> </span><span class="nv">DEBIAN_FRONTEND</span><span class="o">=</span>noninteractive
-<span class="k">ENV</span><span class="w"> </span><span class="nv">ROS_DISTRO</span><span class="o">=</span>lyrical
+<span class="k">ENV</span><span class="w"> </span><span class="nv">ROS_DISTRO</span><span class="o">=</span>jazzy
 <span class="k">ENV</span><span class="w"> </span><span class="nv">ROS_ROOT</span><span class="o">=</span>/opt/ros/<span class="si">${</span><span class="nv">ROS_DISTRO</span><span class="si">}</span>
 
 <span class="c"># Install prebuilt packages</span>
 <span class="k">RUN</span><span class="w"> </span>--mount<span class="o">=</span><span class="nv">type</span><span class="o">=</span>cache,target<span class="o">=</span>/var/cache/apt,sharing<span class="o">=</span>locked<span class="w"> </span><span class="se">\</span>
 <span class="w">    </span>apt-get<span class="w"> </span>update<span class="w"> </span><span class="se">\</span>
 <span class="w">    </span><span class="o">&amp;&amp;</span><span class="w"> </span>apt-get<span class="w"> </span>install<span class="w"> </span>-y<span class="w"> </span><span class="se">\</span>
-<span class="w">        </span>ros-lyrical-my-package<span class="w"> </span><span class="se">\</span>
-<span class="w">        </span>ros-lyrical-another-package
+<span class="w">        </span>ros-jazzy-my-package<span class="w"> </span><span class="se">\</span>
+<span class="w">        </span>ros-jazzy-another-package
 </pre></div>
 </div>
 <p>The <code class="docutils literal notranslate"><span class="pre">ARG</span> <span class="pre">BASE_IMAGE</span></code> / <code class="docutils literal notranslate"><span class="pre">FROM</span> <span class="pre">${BASE_IMAGE}</span></code> pattern is required. The Isaac ROS CLI
@@ -970,7 +979,7 @@ Public Repository</label><div class="sd-tab-content docutils" id="sd-tab-item-0-
 <span class="k">FROM</span><span class="w"> </span><span class="s">${BASE_IMAGE}</span>
 
 <span class="k">ARG</span><span class="w"> </span><span class="nv">DEBIAN_FRONTEND</span><span class="o">=</span>noninteractive
-<span class="k">ENV</span><span class="w"> </span><span class="nv">ROS_DISTRO</span><span class="o">=</span>lyrical
+<span class="k">ENV</span><span class="w"> </span><span class="nv">ROS_DISTRO</span><span class="o">=</span>jazzy
 <span class="k">ENV</span><span class="w"> </span><span class="nv">ROS_ROOT</span><span class="o">=</span>/opt/ros/<span class="si">${</span><span class="nv">ROS_DISTRO</span><span class="si">}</span>
 
 <span class="c"># Fetch the package.xml and run rosdep to pre-install build dependencies.</span>
@@ -1001,7 +1010,7 @@ your real <code class="docutils literal notranslate"><span class="pre">package.x
 <span class="k">FROM</span><span class="w"> </span><span class="s">${BASE_IMAGE}</span>
 
 <span class="k">ARG</span><span class="w"> </span><span class="nv">DEBIAN_FRONTEND</span><span class="o">=</span>noninteractive
-<span class="k">ENV</span><span class="w"> </span><span class="nv">ROS_DISTRO</span><span class="o">=</span>lyrical
+<span class="k">ENV</span><span class="w"> </span><span class="nv">ROS_DISTRO</span><span class="o">=</span>jazzy
 <span class="k">ENV</span><span class="w"> </span><span class="nv">ROS_ROOT</span><span class="o">=</span>/opt/ros/<span class="si">${</span><span class="nv">ROS_DISTRO</span><span class="si">}</span>
 
 <span class="c"># Pre-install rosdep dependencies using a shim package.xml.</span>
@@ -1172,9 +1181,11 @@ stack together, so that user-level and workspace-level keys are combined at runt
     </div>
   </div>
   
+
   <!-- Scripts loaded after <body> so the DOM is not blocked -->
   <script defer src="../../_static/scripts/bootstrap.js?digest=55c26ed414f5f8a31ebb"></script>
 <script defer src="../../_static/scripts/pydata-sphinx-theme.js?digest=55c26ed414f5f8a31ebb"></script>
+
 
 
   <footer class="bd-footer">
@@ -1198,12 +1209,7 @@ stack together, so that user-level and workspace-level keys are combined at runt
   
   
   
-  <a class="external" href="https://www.nvidia.com/en-us/about-nvidia/privacy-center/">Manage My Privacy</a>
-   | 
-  
-  
-  
-  <a class="external" href="https://www.nvidia.com/en-us/preferences/start/">Do Not Sell or Share My Data</a>
+  <a class="external" href="https://www.nvidia.com/en-us/about-nvidia/privacy-center/">Your Privacy Choices</a>
    | 
   
   
@@ -1249,7 +1255,7 @@ stack together, so that user-level and workspace-level keys are combined at runt
 </div>
       
         <div class="footer-item"><p class="last-updated">
-  Last updated on Nov 17, 2026.
+  Last updated on Dec 21, 2026.
   <br/>
 </p></div>
       

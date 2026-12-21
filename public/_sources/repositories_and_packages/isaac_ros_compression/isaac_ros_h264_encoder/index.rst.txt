@@ -211,14 +211,6 @@ ROS Parameters
      - Default
      - Description
 
-   * - ``input_width``
-     - ``uint32_t``
-     - ``1920``
-     - The width of the input image.
-   * - ``input_height``
-     - ``uint32_t``
-     - ``1200``
-     - The height of the input image.
    * - ``qp``
      - ``uint32_t``
      - ``20``
@@ -251,11 +243,7 @@ ROS Topics Subscribed
      - Description
    * - ``image_raw``
      - `sensor_msgs/Image <https://github.com/ros2/common_interfaces/blob/:ir_ros_distro:/sensor_msgs/msg/Image.msg>`__
-     - Raw input image.
-
-.. warning::
-
-   All input images are required to have height and width that are both an even number of pixels.
+     - Raw input image. The encoder uses the dimensions of the first input image to initialize encoding.
 
 ROS Topics Published
 ^^^^^^^^^^^^^^^^^^^^
@@ -273,11 +261,9 @@ ROS Topics Published
 Input Restrictions
 ^^^^^^^^^^^^^^^^^^
 
-#. The input image resolution must be the same as the dimension you
-   provided, and the resolution must be **no larger than
-   ``1920x1200``**.
-#. The input image should be in ``rgb8`` or ``bgr8`` format, and it will
-   be converted to ``nv12`` format before being sent to the encoder.
+#. All input images must have the same resolution as the first input image. The resolution must be supported by the target hardware encoder.
+#. The input image must be in ``nv12``, ``rgb8``, ``bgr8``, or ``mono8`` format. RGB and BGR images are converted to ``nv12`` before encoding. The aliases ``8UC1`` and ``8UC3`` are treated as ``mono8`` and ``bgr8``, respectively.
+#. All input images must have even height and width in pixels.
 
 Output Interpretations
 ^^^^^^^^^^^^^^^^^^^^^^

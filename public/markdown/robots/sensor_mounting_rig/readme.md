@@ -8,4 +8,4 @@ Visit [Sensor Mounting Rig](https://nvidia-isaac-ros.github.io/robots/sensor_mou
 
 ## Latest
 
-Update 2026-08-18: Compatibility and integration updates for the Isaac ROS 4.6.0 release
+Update 2026-12-18: Compatibility and integration updates for the Isaac ROS 5.2.0 release

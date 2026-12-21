@@ -1,0 +1,57 @@
+============================
+Monocular Camera Calibration
+============================
+
+Monocular camera calibration estimates a camera's intrinsic parameters and
+lens distortion. ROS applications use this calibration through the
+``sensor_msgs/msg/CameraInfo`` messages associated with the camera's images.
+
+We recommend using the Isaac ROS development environment for calibration.
+To use this environment, complete
+:doc:`Developer Environment Setup </getting_started/index>` and activate it:
+
+.. code:: bash
+
+   isaac-ros activate
+
+Build the calibration tool from source in your ROS workspace to include the
+`upstream fixes for calibration startup and saving <https://github.com/ros-perception/image_pipeline/pull/1202>`__
+until they are available in the Debian packages. The commands below
+use ``${ISAAC_ROS_WS}`` for the workspace path. If you use another ROS environment,
+set this variable to your workspace path.
+
+.. code:: bash
+
+   source /opt/ros/:ir_ros_distro:/setup.bash
+   cd ${ISAAC_ROS_WS}
+   git clone --branch :ir_ros_distro: https://github.com/ros-perception/image_pipeline.git src/image_pipeline
+
+   sudo apt-get update
+   rosdep update --rosdistro :ir_ros_distro:
+   rosdep install --from-paths src/image_pipeline/camera_calibration --ignore-src -r -y --rosdistro :ir_ros_distro:
+
+   colcon build --packages-select camera_calibration
+   source install/setup.bash
+
+In each new terminal used for calibration, enter your chosen ROS environment and
+source the built workspace:
+
+.. code:: bash
+
+   source ${ISAAC_ROS_WS}/install/setup.bash
+
+Refer to the `ROS monocular camera calibration tutorial <https://docs.ros.org/en/:ir_ros_distro:/p/camera_calibration/doc/tutorial_mono.html>`__
+or the `Nav2 camera calibration tutorial <https://docs.nav2.org/:ir_ros_distro:/tutorials/general_tutorials/camera_calibration/camera_calibration/>`__
+for target preparation, running the calibration tool, and saving the resulting YAML file.
+
+Calibrate with the resolution and image geometry intended for your application.
+
+Load the `calibration YAML <https://docs.ros.org/en/:ir_ros_distro:/p/camera_calibration/doc/tutorial_mono.html#creating-a-yaml-file>`__
+through your camera driver's configuration or the Isaac ROS example's
+documented calibration setting. The driver must publish
+``CameraInfo`` describing the image geometry and a calibration model supported
+by the ROS node that consumes the images.
+
+For hardware accelerated image processing with this calibration, see
+:doc:`Isaac ROS Image Proc </repositories_and_packages/isaac_ros_image_pipeline/isaac_ros_image_proc/index>`.
+:ref:`RectifyNode <isaac-ros-image-proc-rectify-node>` uses ``CameraInfo`` to correct lens distortion and rectify images.

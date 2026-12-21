@@ -160,25 +160,16 @@ Troubleshooting
 Symptom
 ^^^^^^^
 
-Launching the decoder node using
-``ros2 launch isaac_ros_h264_decoder isaac_ros_h264_decoder_rosbag.launch.py``,
-produces the below error message:
+When decoding starts with P-frames before the first IDR frame, the decoder
+drops those leading frames. It reports them when decoding resumes (example;
+timestamp and launch prefix omitted):
 
-x86_64 Platform:
+.. code:: console
 
-.. code:: bash
+   [WARN] [decoder]: [DecoderNode] Frames dropped: 10 new drop(s), total=10 (in=13, out=1, pending=2)
 
-   [component_container_mt-2] 2023-04-04 22:19:02.609 WARN  /workspaces/isaac_ros-dev/ros_ws/src/isaac_ros_compression/isaac_ros_h264_decoder/gxf/codec/components/decoder.cpp@310: Decoder output is empty, current frame will be dropped
-
-Jetson Platform:
-
-.. code:: bash
-
-   [component_container_mt-2] 2023-04-04 06:39:57.766 WARN  gxf/std/greedy_scheduler.cpp@235: Error while executing entity 20 named 'KIWPUYFVJT_decoder_response': GXF_FAILURE
-   [component_container_mt-2] [ERROR] (/usr/src/jetson_multimedia_api/samples/common/classes/NvV4l2ElementPlane.cpp:178) <dec0> Capture Plane:Error while DQing buffer: Invalid argument
-   [component_container_mt-2] 2023-04-04 06:39:57.766 ERROR /workspaces/isaac_ros-dev/ros_ws/src/isaac_ros_compression/isaac_ros_h264_decoder/gxf/codec/components/decoder_request.cpp@530: Failed to dequeue buffer from capture plane
-   [component_container_mt-2] 2023-04-04 06:39:57.766 ERROR gxf/std/entity_executor.cpp@509: Failed to tick codelet  in entity: KIWPUYFVJT_decoder_response code: GXF_FAILURE
-   [component_container_mt-2] 2023-04-04 06:39:57.766 ERROR gxf/std/entity_executor.cpp@203: Entity with eid 35 not found!
+The drop counter and warning update only when a later decoded output confirms
+which inputs were skipped. Until then, those inputs remain ``pending``.
 
 Solution
 ^^^^^^^^

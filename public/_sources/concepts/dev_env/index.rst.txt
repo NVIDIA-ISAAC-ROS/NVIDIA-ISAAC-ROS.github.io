@@ -128,6 +128,8 @@ The Isaac ROS CLI ships with the following Dockerfiles:
       - Dependencies for RealSense cameras.
     * - ``gr00t_workflow``
       - Dependencies for GR00T Workflow. Isaac ROS Physical AI packages, such as ``ros-jazzy-isaac-ros-unitree-g1-*`` and ``ros-jazzy-realsense2-*``
+    * - ``cn``
+      - Changes mirrors to use the Aliyun Cloud for public dependencies for use in China.
 
 By default, the Isaac ROS CLI uses the image key sequence ``[isaac_ros]``, and NVIDIA provides a corresponding prebuilt Docker image through the `NGC Container Registry <https://catalog.ngc.nvidia.com/orgs/nvidia/teams/isaac/containers/ros>`__.
 
@@ -158,6 +160,37 @@ For example, to add the ``realsense`` image key, add the following to your confi
 
    If the image is subsequently deleted from the local Docker registry, use the ``--build-local`` flag to rebuild the image.
 
+China Package Mirrors
+~~~~~~~~~~~~~~~~~~~~~
+
+For development in China, add the ``cn`` image key to use Aliyun
+mirrors for Ubuntu, ROS 2, PyPI, and PyTorch packages. The layer installs an
+APT preferences file that selects the ``-cn`` pip shim packages; the default
+pip shim packages continue to use the global PyTorch index.
+
+
+Create or update ``${ISAAC_ROS_WS}/.isaac-ros-cli/config.yaml``:
+
+.. code:: yaml
+
+   docker:
+     image:
+       additional_image_keys:
+         - cn
+
+Build the image once, then activate it normally:
+
+.. code:: bash
+
+   isaac-ros activate --build-local
+   isaac-ros activate
+
+When combining the mirror layer with custom image keys, list ``cn`` first so
+later layers use the mirrors.
+
+When generating a dependency layer, pass ``--probe-image-key isaac_ros.cn`` to
+``isaac-ros generate-docker-layer`` to use the China mirrors during dependency probing.
+
 .. _custom-docker-image-layers:
 
 Custom Docker Image Layers
@@ -174,80 +207,46 @@ base ``isaac_ros`` image provides.
 Creating a Custom Dockerfile
 ^^^^^^^^^^^^^^^^^^^^^^^^^^^^
 
-#. Create a file named ``Dockerfile.<your_key>`` (for example, ``Dockerfile.my_team``) in a directory
-   of your choice:
+Choose the workflow that matches your dependencies:
 
-   .. code:: dockerfile
+.. list-table::
+   :header-rows: 1
 
-      ARG BASE_IMAGE
-      FROM ${BASE_IMAGE}
+   * - Situation
+     - Recommended approach
+   * - All required dependencies are declared in your workspace ``package.xml`` files.
+     - Generate a Dockerfile with ``isaac-ros generate-docker-layer``.
+   * - Some required dependencies or setup are not declared in the package manifests, including
+       custom commands or tooling.
+     - Author a Dockerfile manually.
 
-      ARG DEBIAN_FRONTEND=noninteractive
-      ENV ROS_DISTRO=jazzy
-      ENV ROS_ROOT=/opt/ros/${ROS_DISTRO}
-
-      # Install prebuilt packages
-      RUN --mount=type=cache,target=/var/cache/apt,sharing=locked \
-          apt-get update \
-          && apt-get install -y \
-              ros-jazzy-my-package \
-              ros-jazzy-another-package
-
-   The ``ARG BASE_IMAGE`` / ``FROM ${BASE_IMAGE}`` pattern is required. The Isaac ROS CLI
-   automatically sets ``BASE_IMAGE`` to the previous layer's output when chaining Dockerfiles.
-
-   See ``Dockerfile.realsense`` and ``Dockerfile.zed`` under ``/etc/isaac-ros-cli/docker/``
-   for real-world examples.
-
-   .. _rosdep-preinstall:
-
-   **Pre-installing** ``rosdep`` **dependencies for building from source**
-
-   When building a ROS package from source, ``rosdep install --from-paths`` resolves dependencies
-   from the ``package.xml`` in the source tree. Because the source tree is not available during
-   ``docker build`` (it lives on the host and is mounted at runtime), you can provide the
-   dependency information at build time so that ``rosdep`` resolves and installs the same system
-   packages without needing the full source code.
+#. Create a Dockerfile using one of the following approaches:
 
    .. tab-set::
 
-      .. tab-item:: Public Repository
-         :sync: public
+      .. tab-item:: Generate Dockerfile
+         :sync: generate
 
-         If the ``package.xml`` is publicly accessible, fetch it directly with ``curl``:
+         Instead of writing the Dockerfile manually, generate one when your dependencies are declared
+         in workspace package manifests:
 
-         .. code:: dockerfile
+         .. code:: bash
 
-            ARG BASE_IMAGE
-            FROM ${BASE_IMAGE}
+            isaac-ros generate-docker-layer <package_name> [<package_name> ...]
 
-            ARG DEBIAN_FRONTEND=noninteractive
-            ENV ROS_DISTRO=jazzy
-            ENV ROS_ROOT=/opt/ros/${ROS_DISTRO}
+         Use ``--all`` to generate a layer for the full workspace. The command writes the generated
+         Dockerfile under ``${ISAAC_ROS_WS}/.isaac-ros-cli/docker`` and prints its image key. If package
+         sources are not under ``${ISAAC_ROS_WS}/src``, pass their path with ``--src``.
+         Use ``--name <image_key>`` to choose the image key instead of using the generated default.
+         Use ``--output-dir <path>`` to write the generated Dockerfile elsewhere.
+         Use ``--probe-image-key <image_key>`` to choose the image used to resolve dependencies
+         (default: ``isaac_ros``). Place the generated layer after the same base layers in your image configuration.
 
-            # Fetch the package.xml and run rosdep to pre-install build dependencies.
-            RUN --mount=type=cache,target=/var/cache/apt,sharing=locked \
-                apt-get update \
-                && mkdir -p /tmp/rosdep_ws/src/vslam \
-                && curl -fsSL \
-                   "https://raw.githubusercontent.com/NVIDIA-ISAAC-ROS/isaac_ros_visual_slam/main/isaac_ros_cuvslam/package.xml" \
-                   -o /tmp/rosdep_ws/src/vslam/package.xml \
-                && source ${ROS_ROOT}/setup.bash \
-                && rosdep update \
-                && rosdep install --from-paths /tmp/rosdep_ws/src --ignore-src -r -y \
-                && rm -rf /tmp/rosdep_ws
+      .. tab-item:: Manual Dockerfile
+         :sync: manual
 
-         This fetches the real ``package.xml`` at build time, so dependencies stay in sync with
-         the source of truth automatically. Update the URL or branch when the target
-         ``package.xml`` changes location.
-
-      .. tab-item:: Private / Internal Repository
-         :sync: private
-
-         If the ``package.xml`` lives in a private repository that is not accessible during
-         ``docker build``, create a minimal shim ``package.xml`` inline in the Dockerfile.
-         Copy only the ``<depend>``, ``<build_depend>``, and ``<exec_depend>`` entries from
-         your real ``package.xml``---the remaining metadata fields are placeholders.
+         Create a file named ``Dockerfile.<your_key>`` (for example, ``Dockerfile.my_team``) in
+         ``${ISAAC_ROS_WS}/.isaac-ros-cli/docker``:
 
          .. code:: dockerfile
 
@@ -258,73 +257,143 @@ Creating a Custom Dockerfile
             ENV ROS_DISTRO=jazzy
             ENV ROS_ROOT=/opt/ros/${ROS_DISTRO}
 
-            # Pre-install rosdep dependencies using a shim package.xml.
-            # Copy the <depend> entries from your package's real package.xml.
+            # Install prebuilt packages
             RUN --mount=type=cache,target=/var/cache/apt,sharing=locked \
                 apt-get update \
-                && mkdir -p /tmp/rosdep_ws/src/deps \
-                && printf '%s\n' \
-                   '<?xml version="1.0"?>' \
-                   '<package format="3">' \
-                   '  <name>deps</name>' \
-                   '  <version>0.0.0</version>' \
-                   '  <description>Dependency shim</description>' \
-                   '  <maintainer email="maintainer@example.com">Maintainer</maintainer>' \
-                   '  <license>Apache-2.0</license>' \
-                   '  <depend>rclcpp</depend>' \
-                   '  <depend>sensor_msgs</depend>' \
-                   '  <depend>cv_bridge</depend>' \
-                   '  <depend>tf2_ros</depend>' \
-                   '</package>' \
-                   > /tmp/rosdep_ws/src/deps/package.xml \
-                && source ${ROS_ROOT}/setup.bash \
-                && rosdep update \
-                && rosdep install --from-paths /tmp/rosdep_ws/src --ignore-src -r -y \
-                && rm -rf /tmp/rosdep_ws
+                && apt-get install -y \
+                    ros-jazzy-my-package \
+                    ros-jazzy-another-package
 
-         Because this shim is a copy, it must be updated manually when the real
-         ``package.xml`` dependencies change.
+         The ``ARG BASE_IMAGE`` / ``FROM ${BASE_IMAGE}`` pattern is required. The Isaac ROS CLI
+         automatically sets ``BASE_IMAGE`` to the previous layer's output when chaining Dockerfiles.
 
-   With either approach, ``isaac-ros activate --build-local`` installs all build dependencies into
-   the image. At runtime, you clone the source and run ``colcon build`` directly. The
-   dependencies are already satisfied, so the build is fast:
+         Refer to ``Dockerfile.realsense`` and ``Dockerfile.zed`` under ``/etc/isaac-ros-cli/docker/``
+         for real-world examples.
 
-   .. code:: bash
+         .. _rosdep-preinstall:
 
-      # On host (once)
-      cd ${ISAAC_ROS_WS}/src && git clone <your-repository>
+         If your manually authored Dockerfile builds a ROS package from source, pre-install its
+         ``rosdep`` dependencies. Because the source tree is not available during ``docker build`` (it
+         lives on the host and is mounted at runtime), provide dependency information at build time so
+         that ``rosdep`` resolves and installs the same system packages without needing the full source
+         code.
 
-      # Inside container (daily development)
-      isaac-ros activate
-      cd ${ISAAC_ROS_WS}
-      colcon build --symlink-install --packages-up-to <your-package>
-      source install/setup.bash
+         .. tab-set::
 
-   Rebuild with ``isaac-ros activate --build-local`` after updating either the Dockerfile URL
-   (public tab) or the shim entries (private tab).
+            .. tab-item:: Public Repository
+               :sync: public
 
-#. Tell the Isaac ROS CLI where to find your Dockerfile. Create or edit a
-   ``.isaac_ros_common-config`` file at one of these locations (first match wins):
+               If the ``package.xml`` is publicly accessible, fetch it directly with ``curl``:
 
-   - ``${ISAAC_ROS_WS}/scripts/.isaac_ros_common-config``
-   - ``/etc/isaac-ros-cli/.isaac_ros_common-config``
+               .. code:: dockerfile
 
-   Add a ``CONFIG_DOCKER_SEARCH_DIRS`` line listing your Dockerfile's directory **and** the
-   default system Dockerfile directory. Both are required because the config search is
-   first-match-wins. If the CLI finds your config file, it stops looking and will not load the
-   system default. Without ``/etc/isaac-ros-cli/docker``, the base ``Dockerfile.isaac_ros``
-   cannot be found.
+                  ARG BASE_IMAGE
+                  FROM ${BASE_IMAGE}
 
-   Use absolute paths or shell variables:
+                  ARG DEBIAN_FRONTEND=noninteractive
+                  ENV ROS_DISTRO=jazzy
+                  ENV ROS_ROOT=/opt/ros/${ROS_DISTRO}
 
-   .. code:: bash
+                  # Fetch the package.xml and run rosdep to pre-install build dependencies.
+                  RUN --mount=type=cache,target=/var/cache/apt,sharing=locked \
+                      apt-get update \
+                      && mkdir -p /tmp/rosdep_ws/src/vslam \
+                      && curl -fsSL \
+                         "https://raw.githubusercontent.com/NVIDIA-ISAAC-ROS/isaac_ros_visual_slam/main/isaac_ros_cuvslam/package.xml" \
+                         -o /tmp/rosdep_ws/src/vslam/package.xml \
+                      && source ${ROS_ROOT}/setup.bash \
+                      && rosdep update \
+                      && rosdep install --from-paths /tmp/rosdep_ws/src --ignore-src -r -y \
+                      && rm -rf /tmp/rosdep_ws
 
-      CONFIG_DOCKER_SEARCH_DIRS=(${ISAAC_ROS_WS}/docker /etc/isaac-ros-cli/docker)
+               This fetches the real ``package.xml`` at build time, so dependencies stay in sync with
+               the source of truth automatically. Update the URL or branch when the target
+               ``package.xml`` changes location.
 
-#. Register your image key in an Isaac ROS CLI
-   :ref:`configuration file <isaac-ros-cli-configuration-files>`. Workspace scope is recommended
-   here because the image key is project-specific. It keeps the configuration alongside the
-   Dockerfile and is automatically shared when the workspace is checked into version control.
+            .. tab-item:: Private / Internal Repository
+               :sync: private
+
+               If the ``package.xml`` lives in a private repository that is not accessible during
+               ``docker build``, create a minimal shim ``package.xml`` inline in the Dockerfile.
+               Copy only the ``<depend>``, ``<build_depend>``, and ``<exec_depend>`` entries from
+               your real ``package.xml``. The remaining metadata fields are placeholders.
+
+               .. code:: dockerfile
+
+                  ARG BASE_IMAGE
+                  FROM ${BASE_IMAGE}
+
+                  ARG DEBIAN_FRONTEND=noninteractive
+                  ENV ROS_DISTRO=jazzy
+                  ENV ROS_ROOT=/opt/ros/${ROS_DISTRO}
+
+                  # Pre-install rosdep dependencies using a shim package.xml.
+                  # Copy the <depend> entries from your package's real package.xml.
+                  RUN --mount=type=cache,target=/var/cache/apt,sharing=locked \
+                      apt-get update \
+                      && mkdir -p /tmp/rosdep_ws/src/deps \
+                      && printf '%s\n' \
+                         '<?xml version="1.0"?>' \
+                         '<package format="3">' \
+                         '  <name>deps</name>' \
+                         '  <version>0.0.0</version>' \
+                         '  <description>Dependency shim</description>' \
+                         '  <maintainer email="maintainer@example.com">Maintainer</maintainer>' \
+                         '  <license>Apache-2.0</license>' \
+                         '  <depend>rclcpp</depend>' \
+                         '  <depend>sensor_msgs</depend>' \
+                         '  <depend>cv_bridge</depend>' \
+                         '  <depend>tf2_ros</depend>' \
+                         '</package>' \
+                         > /tmp/rosdep_ws/src/deps/package.xml \
+                      && source ${ROS_ROOT}/setup.bash \
+                      && rosdep update \
+                      && rosdep install --from-paths /tmp/rosdep_ws/src --ignore-src -r -y \
+                      && rm -rf /tmp/rosdep_ws
+
+               Because this shim is a copy, it must be updated manually when the real
+               ``package.xml`` dependencies change.
+
+         With either approach, ``isaac-ros activate --build-local`` installs all build dependencies into
+         the image. At runtime, you clone the source and run ``colcon build`` directly. The
+         dependencies are already satisfied, so the build is fast:
+
+         .. code:: bash
+
+            # On host (once)
+            cd ${ISAAC_ROS_WS}/src && git clone <your-repository>
+
+            # Inside container (daily development)
+            isaac-ros activate
+            cd ${ISAAC_ROS_WS}
+            colcon build --symlink-install --packages-up-to <your-package>
+            source install/setup.bash
+
+         Rebuild with ``isaac-ros activate --build-local`` after updating either the Dockerfile URL
+         (public tab) or the shim entries (private tab).
+
+         Isaac ROS CLI automatically searches the ``docker`` directory beside each system, user,
+         and workspace configuration file. The workspace directory above is recommended for
+         project-specific Dockerfiles. For a user-level Dockerfile, use
+         ``~/.config/isaac-ros-cli/docker`` instead. Dockerfiles in higher-precedence scopes take
+         priority when the same key exists in more than one location.
+
+         To use a Dockerfile directory outside those locations, add it to
+         ``CONFIG_DOCKER_SEARCH_DIRS`` in a ``.isaac_ros_common-config`` file. Create or edit the
+         file at ``${ISAAC_ROS_WS}/scripts/.isaac_ros_common-config`` or
+         ``/etc/isaac-ros-cli/.isaac_ros_common-config``. Include
+         ``/etc/isaac-ros-cli/docker`` as well, so Isaac ROS CLI can find the base
+         ``Dockerfile.isaac_ros``:
+
+         .. code:: bash
+
+            CONFIG_DOCKER_SEARCH_DIRS=(/path/to/dockerfiles /etc/isaac-ros-cli/docker)
+
+#. **Register the image key** printed by ``generate-docker-layer`` or selected for your manually
+   authored Dockerfile in an Isaac ROS CLI :ref:`configuration file <isaac-ros-cli-configuration-files>`.
+   Workspace scope is recommended here because the image key is project-specific. It keeps the
+   configuration alongside the Dockerfile and is automatically shared when the workspace is
+   checked into version control.
 
    Create or update ``${ISAAC_ROS_WS}/.isaac-ros-cli/config.yaml``:
 
@@ -336,10 +405,10 @@ Creating a Custom Dockerfile
             - my_team
 
    Alternatively, use the user-level file (``~/.config/isaac-ros-cli/config.yaml``) for
-   personal experimentation or Dockerfiles that are not part of a specific workspace. Both scopes
-   stack together, so that user-level and workspace-level keys are combined at runtime.
+   personal experimentation or Dockerfiles that are not part of a specific workspace. When the
+   same setting is present at multiple scopes, the higher-precedence scope takes effect.
 
-#. Build the image:
+#. **Build the image**
 
    .. code:: bash
 

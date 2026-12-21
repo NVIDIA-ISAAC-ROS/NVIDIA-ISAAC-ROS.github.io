@@ -1,0 +1,246 @@
+============
+Requirements
+============
+
+This page lists the hardware, software, and configuration requirements for
+installing and running Isaac ROS. Items are organized into required and optional
+categories so you can identify exactly what is needed for your target platform
+and use case.
+
+System Requirements
+-------------------
+
+Isaac ROS is validated against specific hardware and software combinations.
+Review the supported platforms and ROS compatibility information below before
+proceeding with installation.
+
+Supported Platforms
+~~~~~~~~~~~~~~~~~~~
+
+The platforms defined in this table are the only hardware and software combinations that Isaac ROS tests and officially supports.
+
+You may be able to rely on backward and forward compatibility utilities like ``cuda-compat`` to use Isaac ROS on other platform versions.
+
+.. include:: /_snippets/supported_platforms_table.rst
+
+ROS Support
+~~~~~~~~~~~
+
+All Isaac ROS packages are designed and tested to be compatible with ROS 2.
+
+When using Virtual Environment or Bare Metal mode, install ROS 2 Lyrical and its development
+tools by following the :doc:`Isaac ROS Buildfarm instructions <isaac_ros_buildfarm_cdn>`.
+
+
+Required Software
+-----------------
+
+The following software must be installed to use Isaac ROS. Some items are
+platform-specific.
+
+Common (All Platforms)
+~~~~~~~~~~~~~~~~~~~~~~
+
+The following packages are required on every supported platform regardless of
+hardware or isolation mode.
+
+.. list-table::
+   :header-rows: 1
+   :widths: 30 70
+
+   * - Software
+     - Purpose
+   * - `Isaac ROS Apt Repository <https://developer.nvidia.com/isaac-ros>`__
+     - Hosts the Isaac ROS CLI, pre-built Isaac ROS packages, and auxiliary
+       packages.
+   * - ``isaac-ros-cli``
+     - Manages Isaac ROS development environments and isolation modes
+       (Docker, Virtual Environment, or Bare Metal).
+   * - `ROS 2 :ir_ros_distro:`<title>` <https://docs.ros.org/en/:ir_ros_distro:/index.html>`__
+     - The ROS 2 distribution that Isaac ROS is built on.
+   * - ``locales``, ``curl``, ``gnupg``, ``software-properties-common``
+     - System utilities required to configure the Isaac ROS Apt Repository.
+
+x86 Platforms
+~~~~~~~~~~~~~
+
+An x86_64 workstation or server requires the following OS, driver, and CUDA
+versions.
+
+.. list-table::
+   :header-rows: 1
+   :widths: 30 70
+
+   * - Software
+     - Purpose
+   * - `Ubuntu 24.04 <https://releases.ubuntu.com/24.04/>`__
+     - Supported host operating system.
+   * - `NVIDIA Driver 580+ <https://ubuntu.com/server/docs/how-to/graphics/install-nvidia-drivers/>`__
+     - GPU driver for NVIDIA hardware.
+   * - `CUDA 13.0+ <https://developer.nvidia.com/cuda-downloads>`__
+     - NVIDIA CUDA toolkit for GPU-accelerated computing.
+
+Jetson Platforms
+~~~~~~~~~~~~~~~~
+
+Jetson Thor devices use JetPack as a single board support package that bundles
+the OS, drivers, CUDA, TensorRT, and other libraries.
+
+.. list-table::
+   :header-rows: 1
+   :widths: 30 70
+
+   * - Software
+     - Purpose
+   * - `JetPack 7.1 <https://developer.nvidia.com/embedded/jetpack>`__
+     - Board support package for Jetson Thor (includes OS, CUDA, TensorRT,
+       and other libraries).
+
+DGX Spark Platforms
+~~~~~~~~~~~~~~~~~~~
+
+DGX Spark ships with Docker and the NVIDIA Container Toolkit pre-installed.
+Only the base operating system version must be verified.
+
+.. list-table::
+   :header-rows: 1
+   :widths: 30 70
+
+   * - Software
+     - Purpose
+   * - `DGX OS 7.2.3 <https://docs.nvidia.com/dgx/dgx-os-7-user-guide/introduction.html>`__
+     - Supported operating system for DGX Spark hardware. Docker and NVIDIA
+       Container Toolkit are pre-installed.
+
+Environment Isolation Mode
+~~~~~~~~~~~~~~~~~~~~~~~~~~
+
+Isaac ROS supports three isolation modes. Each mode has its own software
+prerequisites.
+
+**Docker (recommended)**
+
+.. list-table::
+   :header-rows: 1
+   :widths: 30 70
+
+   * - Software
+     - Purpose
+   * - `Docker Engine <https://docs.docker.com/engine/install/ubuntu/#install-using-the-repository>`__
+     - Container runtime for the Isaac ROS development environment.
+   * - `NVIDIA Container Toolkit <https://docs.nvidia.com/datacenter/cloud-native/container-toolkit/latest/install-guide.html>`__
+     - Enables GPU access inside Docker containers.
+
+**Virtual Environment / Bare Metal**
+
+.. list-table::
+   :header-rows: 1
+   :widths: 30 70
+
+   * - Software
+     - Purpose
+   * - CUDA apt repository keyring
+     - Required to install CUDA packages on the host.
+   * - Jetson apt repository
+     - Required to install Jetson-specific packages on the host.
+   * - `ROS 2 :ir_ros_distro:`<title>` <https://docs.ros.org/en/:ir_ros_distro:/Installation/Ubuntu-Install-Debs.html>`__
+     - Installed directly on the host via Debian packages.
+   * - ``python3-colcon-common-extensions``, ``python3-rosdep``
+     - ROS 2 build and dependency-resolution tools.
+   * - ``rosdep`` (initialized with Isaac ROS definitions)
+     - Resolves and installs package-level dependencies.
+   * - CUDA 13.0, OpenCV 4.6.0, TensorRT 10.13.3.9
+     - Pinned library versions tested with Isaac ROS. Conflicting versions
+       must be removed from the host.
+
+
+Optional Software
+-----------------
+
+The following software is not required for core Isaac ROS functionality but
+enables additional features, sensor integrations, or simulation workflows.
+
+Simulation
+~~~~~~~~~~
+
+Isaac ROS can be paired with NVIDIA Isaac Sim to test perception and navigation
+pipelines in a simulated environment before deploying to physical hardware.
+
+.. list-table::
+   :header-rows: 1
+   :widths: 30 70
+
+   * - Software
+     - Purpose
+   * - `Isaac Sim 6.0 (recommended), 5.0, or 5.1 <https://developer.nvidia.com/isaac/sim>`__
+     - NVIDIA's robotics simulation platform (runs on a separate x86_64
+       machine). Supports Software-in-the-Loop (SIL) and
+       Hardware-in-the-Loop (HIL) testing with Isaac ROS.
+
+Sensor Integrations
+~~~~~~~~~~~~~~~~~~~
+
+Isaac ROS provides setup guides and driver support for select camera hardware.
+Install the relevant SDK only if you plan to use that sensor with Isaac ROS.
+
+.. list-table::
+   :header-rows: 1
+   :widths: 30 70
+
+   * - Software
+     - Purpose
+   * - :doc:`Intel RealSense SDK </getting_started/sensors/realsense_setup>`
+     - Driver and library support for RealSense depth cameras.
+   * - :doc:`Stereolabs ZED SDK </getting_started/sensors/zed_setup>`
+     - Driver and library support for ZED stereo cameras.
+   * - :doc:`Leopard Imaging Eagle </getting_started/sensors/eagle_setup>`
+     - Setup for Leopard Imaging Eagle CoE stereo cameras.
+   * - :doc:`Leopard Imaging Hawk </getting_started/sensors/hawk_setup>`
+     - Setup for Leopard Imaging Hawk stereo cameras.
+   * - :doc:`Sensing S56C and SHF3L </getting_started/sensors/sensing_thor_setup>`
+     - Setup for Sensing GMSL2 cameras on Jetson AGX Thor.
+
+For intrinsic calibration, see the :doc:`monocular camera calibration guide
+</getting_started/sensors/camera_calibration>`.
+
+For extrinsic calibration, see the :doc:`mobile robot sensor guide
+</getting_started/sensors/amr_extrinsic_calibration>`.
+
+Docker Image Customization
+~~~~~~~~~~~~~~~~~~~~~~~~~~~
+
+When using Docker isolation mode, you can extend the default Isaac ROS image
+with additional layers to support hardware-specific drivers or extra
+dependencies.
+
+.. list-table::
+   :header-rows: 1
+   :widths: 30 70
+
+   * - Software
+     - Purpose
+   * - Custom Docker image layers
+     - Additional dependencies (for example, RealSense support) can be added to the
+       default Isaac ROS Docker image. Refer to :ref:`Docker Mode Configuration
+       <concepts/dev_env/index:Docker Mode Configuration>`.
+
+Jetson Performance Tuning
+~~~~~~~~~~~~~~~~~~~~~~~~~
+
+The following configurations are recommended on Jetson Thor to maximize
+throughput and reduce latency during Isaac ROS workloads.
+
+.. list-table::
+   :header-rows: 1
+   :widths: 30 70
+
+   * - Software / Configuration
+     - Purpose
+   * - :doc:`Jetson Storage Setup </getting_started/compute/jetson_storage>`
+     - Configures an NVMe SSD for expanded storage on Jetson.
+   * - :doc:`Preempt Setup </getting_started/compute/preempt_setup>`
+     - Enables real-time kernel preemption for lower-latency operation.
+   * - `MAXN power mode <https://docs.nvidia.com/jetson/archives/:ir_l4t_version:/DeveloperGuide/SD/PlatformPowerAndPerformance/JetsonThor.html#nvpmodel-gui>`__
+     - Maximizes available power budget on Jetson Thor.
+   * - `Max GPU/CPU clock speeds <https://docs.nvidia.com/jetson/archives/:ir_l4t_version:/DeveloperGuide/SD/PlatformPowerAndPerformance/JetsonThor.html#maximizing-jetson-thor-performance-only>`__
+     - Locks clocks to maximum frequency for peak throughput.

@@ -1,0 +1,43 @@
+==============
+|package_name|
+==============
+
+:ir_github:`<isaac_ros_teleop> <teleop_ros2_interfaces>`
+
+ROS 2 interfaces for :doc:`Isaac ROS Teleop <../isaac_ros_teleop/index>`.
+
+NamedPoseArray
+--------------
+
+``teleop_ros2_interfaces/msg/NamedPoseArray`` contains named poses in a shared
+coordinate frame, with a validity flag for each pose.
+
+.. list-table::
+   :header-rows: 1
+
+   * - Field
+     - Type
+     - Description
+   * - ``header``
+     - ``std_msgs/Header``
+     - Timestamp and coordinate frame (``frame_id``) shared by all poses.
+   * - ``name``
+     - ``string[]``
+     - Name identifying each pose.
+   * - ``pose``
+     - ``geometry_msgs/Pose[]``
+     - Position and orientation of each named pose in ``header.frame_id``.
+   * - ``is_valid``
+     - ``bool[]``
+     - Whether each corresponding pose is valid. Consumers should ignore poses
+       whose flag is ``false``.
+
+The ``name``, ``pose``, and ``is_valid`` arrays must have the same length.
+Entries at the same index describe the same pose: ``name[i]`` identifies
+``pose[i]``, and ``is_valid[i]`` indicates whether it can be used.
+
+Isaac ROS Teleop uses this message for end-effector poses with ``left`` and
+``right`` entries, and for tracked hand joint poses. An invalid entry can
+contain a placeholder pose; its numeric values do not indicate validity.
+
+.. |package_name| replace:: ``teleop_ros2_interfaces``

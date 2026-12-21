@@ -31,4 +31,4 @@ Please visit the [Isaac ROS Documentation](https://nvidia-isaac-ros.github.io/re
 
 ## Latest
 
-Update 2026-11-16: Added support for setting input publish rates and output trajectory timing from LEAPP bundle metadata
+Update 2026-12-18: Compatibility and integration updates for the Isaac ROS 5.2.0 release

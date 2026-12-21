@@ -1,0 +1,84 @@
+========================================
+Initialize Compute
+========================================
+
+This step prepares your system for Isaac ROS by installing the necessary hardware drivers and software.
+
+.. tab-set::
+   .. tab-item:: x86 Platforms
+      :sync: x86
+
+      #. Install the latest NVIDIA GPU Driver using the `official instructions <https://ubuntu.com/server/docs/how-to/graphics/install-nvidia-drivers/>`__.
+
+      #. Verify the NVIDIA GPU Driver is installed correctly:
+
+         .. code:: bash
+
+            nvidia-smi
+
+         Confirm that all relevant fields satisfy the :doc:`requirements </getting_started/requirements>`.
+
+         - Driver Version
+         - CUDA Version
+         - GPU Memory
+
+   .. tab-item:: Jetson Platforms
+      :sync: jetson
+
+      .. tab-set::
+
+         .. tab-item:: Jetson AGX Thor
+            :sync: thor
+
+            #. Complete the `Jetson AGX Thor Quick Start Guide <https://docs.nvidia.com/jetson/agx-thor-devkit/user-guide/latest/quick_start.html>`__.
+
+            #. In the JetPack setup guide, complete only the `Jetson AGX Thor Install all components section <https://docs.nvidia.com/jetson/agx-thor-devkit/user-guide/latest/setup_jetpack.html#install-the-whole-jetpack-components>`__.
+
+            #. After boot, confirm that you have installed the correct version of ``Jetpack`` by
+               running the following command. Confirm that the output has the terms
+               ``R39 (release), REVISION: 2.0``.
+
+               .. code:: bash
+
+                  cat /etc/nv_tegra_release
+
+            #. Set the power mode to ``MAXN`` using the `Jetson Thor guide <https://docs.nvidia.com/jetson/archives/:ir_l4t_version:/DeveloperGuide/SD/PlatformPowerAndPerformance/JetsonThor.html#nvpmodel-gui>`__.
+
+            #. Set the GPU and CPU clock speeds to max using the `Jetson Thor guide <https://docs.nvidia.com/jetson/archives/:ir_l4t_version:/DeveloperGuide/SD/PlatformPowerAndPerformance/JetsonThor.html#maximizing-jetson-thor-performance-only>`__.
+
+            #. Consider the following recommendations for a better experience:
+
+               - :doc:`Jetson Storage Setup </getting_started/compute/jetson_storage>`
+               - :doc:`Preempt Setup </getting_started/compute/preempt_setup>`
+
+         .. tab-item:: Jetson AGX Orin
+            :sync: orin
+
+            #. Complete the `Jetson AGX Orin Quick Start Guide <https://docs.nvidia.com/jetson/agx-orin-devkit/user-guide/latest/quick_start.html>`__.
+               Installing the BSP to an NVMe SSD is recommended when using
+               :doc:`Virtual Environment or Bare Metal modes </getting_started/envisolationmode>`.
+
+            #. In the JetPack setup guide, complete only the `Jetson AGX Orin Install via apt section <https://docs.nvidia.com/jetson/agx-orin-devkit/user-guide/latest/setup_jetpack.html#install-via-apt>`__.
+
+            #. After boot, confirm that you have installed the correct version of ``Jetpack`` by
+               running the following command. Confirm that the output has the terms
+               ``R39 (release), REVISION: 2.0``.
+
+               .. code:: bash
+
+                  cat /etc/nv_tegra_release
+
+            #. Set the power mode to ``MAXN`` using the `Jetson Orin guide <https://docs.nvidia.com/jetson/archives/:ir_l4t_version:/DeveloperGuide/SD/PlatformPowerAndPerformance/JetsonOrinNanoSeriesJetsonOrinNxSeriesAndJetsonAgxOrinSeries.html#nvpmodel-gui>`__.
+
+            #. Set the GPU and CPU clock speeds to max using the `Jetson Orin guide <https://docs.nvidia.com/jetson/archives/:ir_l4t_version:/DeveloperGuide/SD/PlatformPowerAndPerformance/JetsonOrinNanoSeriesJetsonOrinNxSeriesAndJetsonAgxOrinSeries.html#maximizing-jetson-orin-series-performance>`__.
+
+            #. Consider the following recommendations for a better experience:
+
+               - :doc:`Jetson Storage Setup </getting_started/compute/jetson_storage>`
+               - :doc:`Preempt Setup </getting_started/compute/preempt_setup>`
+
+   .. tab-item:: DGX Spark Platforms
+      :sync: dgx_spark
+
+      No additional compute initialization is required for DGX Spark in this section.
+      Continue to :doc:`Create a Workspace </getting_started/createworkspace>`.

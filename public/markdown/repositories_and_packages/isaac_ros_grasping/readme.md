@@ -29,4 +29,4 @@ Refer to the [Isaac ROS Documentation](https://nvidia-isaac-ros.github.io/reposi
 
 ## Latest
 
-Update 2026-11-16: Initial release of GraspGenX for single-object and batch grasp generation
+Update 2026-12-18: Compatibility and integration updates for the Isaac ROS 5.2.0 release

@@ -2,7 +2,7 @@
 
 NVIDIA-accelerated teleoperation solutions for robot data collection.
 
-<div align="center"><a class="reference internal image-reference" href="https://media.githubusercontent.com/media/NVIDIA-ISAAC-ROS/.github/release-5.1/resources/isaac_ros_docs/repositories_and_packages/isaac_ros_physical_ai/isaac_ros_unitree_g1_teleop_bringup/unitree-g1-teleop-hero.gif/"><img alt="Isaac ROS Teleop with Unitree G1" src="https://media.githubusercontent.com/media/NVIDIA-ISAAC-ROS/.github/release-5.1/resources/isaac_ros_docs/repositories_and_packages/isaac_ros_physical_ai/isaac_ros_unitree_g1_teleop_bringup/unitree-g1-teleop-hero.gif/" width="520px"/></a></div>
+<div align="center"><a class="reference internal image-reference" href="https://media.githubusercontent.com/media/NVIDIA-ISAAC-ROS/.github/release-5.2/resources/isaac_ros_docs/repositories_and_packages/isaac_ros_physical_ai/isaac_ros_unitree_g1_teleop_bringup/unitree-g1-teleop-hero.gif/"><img alt="Isaac ROS Teleop with Unitree G1" src="https://media.githubusercontent.com/media/NVIDIA-ISAAC-ROS/.github/release-5.2/resources/isaac_ros_docs/repositories_and_packages/isaac_ros_physical_ai/isaac_ros_unitree_g1_teleop_bringup/unitree-g1-teleop-hero.gif/" width="520px"/></a></div>
 
 ## Overview
 
@@ -30,7 +30,9 @@ Refer to the [Isaac ROS Documentation](https://nvidia-isaac-ros.github.io/reposi
   * [Quickstart](https://nvidia-isaac-ros.github.io/repositories_and_packages/isaac_ros_teleop/isaac_ros_teleop/index.html#quickstart)
   * [Troubleshooting](https://nvidia-isaac-ros.github.io/repositories_and_packages/isaac_ros_teleop/isaac_ros_teleop/index.html#troubleshooting)
   * [API](https://nvidia-isaac-ros.github.io/repositories_and_packages/isaac_ros_teleop/isaac_ros_teleop/index.html#api)
+* [`teleop_ros2_interfaces`](https://nvidia-isaac-ros.github.io/repositories_and_packages/isaac_ros_teleop/teleop_ros2_interfaces/index.html)
+  * [NamedPoseArray](https://nvidia-isaac-ros.github.io/repositories_and_packages/isaac_ros_teleop/teleop_ros2_interfaces/index.html#namedposearray)
 
 ## Latest
 
-Update 2026-11-16: Compatibility and integration updates for the Isaac ROS 5.1.0 release
+Update 2026-12-18: Compatibility and integration updates for the Isaac ROS 5.2.0 release

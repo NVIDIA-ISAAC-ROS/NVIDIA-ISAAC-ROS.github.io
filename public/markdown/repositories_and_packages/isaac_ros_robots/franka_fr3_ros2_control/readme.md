@@ -21,4 +21,4 @@ Visit the [Isaac ROS Documentation](https://nvidia-isaac-ros.github.io/repositor
 
 ## Latest
 
-Update 2026-11-16: Compatibility and integration updates for the Isaac ROS 5.1.0 release
+Update 2026-12-18: Fixed the bundled Unitree G1 apple-to-plate policy starting pose

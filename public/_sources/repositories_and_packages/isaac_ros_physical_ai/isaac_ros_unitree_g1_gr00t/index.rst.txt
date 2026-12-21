@@ -35,10 +35,9 @@ Prerequisites
 
 For real-hardware deployment on Jetson AGX Thor, complete the host-level
 setup in `Real-Hardware Prerequisite Details`_ before you start the Isaac
-ROS environment with ``isaac-ros activate``. The setup enables CUDA MPS
-(Multi-Process Service), mounts the MPS directories into the container, and
-adds ``--ulimit rtprio=99`` for the 200 Hz controller. MuJoCo simulation
-does not require these steps.
+ROS environment with ``isaac-ros activate``. The setup adds
+``--ulimit rtprio=99`` for the 200 Hz controller. MuJoCo simulation does not
+require this step.
 
 Set Up Development Environment
 ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
@@ -410,10 +409,9 @@ location.
   group points ``inference_controller`` at GR00T, ``gr00t_leapp_yaml_path``
   replaces that ROS 2 YAML as well. Keep YAML and ONNX co-located either way.
 
-``publish_rate`` ticks InputBuilder/Triton inputs (Hz); default ``5.0`` for
-these launches to leave headroom beside AGILE. Raise toward ``10.0`` when the GPU
-budget allows fresher observations; lower if the inference graph overruns next to
-balanced walking.
+``publish_rate`` ticks InputBuilder/Triton inputs (Hz); default ``5.0``. Raise
+toward ``10.0`` when the GPU budget allows fresher observations, or lower if
+the GR00T inference graph overruns.
 
 If you need **non-default** ``source_to_topic`` mappings or a forked controller
 list, maintain a workspace overlay of ``unitree_g1_bringup`` and change
@@ -427,18 +425,40 @@ built-in ``config:`` path in that entry).
 Real-Hardware Prerequisite Details
 ----------------------------------
 
-Real-hardware deployment requires two host-level prerequisites on the Jetson
-AGX Thor.
+Real-hardware deployment on Jetson AGX Thor requires real-time scheduling
+for the 200 Hz controller.
+
+Real-Time Scheduling for ``ros2_control``
+^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+The controller manager needs FIFO scheduling priority to hit 200 Hz without
+jitter. The container's ``rtprio`` ulimit defaults to ``0``, which blocks
+this. Raise it by running the following on the Jetson host:
+
+.. code-block:: bash
+
+   echo '--ulimit rtprio=99' >> ~/.isaac_ros_dev-dockerargs
+
+Then recreate the container. Inside the container, confirm:
+
+.. code-block:: bash
+
+   ulimit -r
+
+The output should be ``99``.
 
 CUDA MPS (Multi-Process Service)
 ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
 
-When GR00T runs alongside the real-time AGILE balancing policy (200 Hz),
-both compete for GPU resources. Without isolation, the heavy GR00T
-inference starves AGILE, causing controller overruns and the robot
-falling. CUDA MPS partitions GPU threads between the processes;
-``CUDA_MPS_ACTIVE_THREAD_PERCENTAGE=20`` is set automatically by the
-launch file for the AGILE controller.
+The AGILE balancing policy runs on the CPU, so you can skip this section for
+the default AGILE controller groups.
+
+Controller groups that run a control-loop policy on the GPU (for example,
+``reference_motion_tracking`` or a custom GPU policy) compete with GR00T.
+Without isolation, heavy GR00T inference starves that policy, causing
+controller overruns and the robot falling. CUDA MPS partitions GPU threads
+between the processes; ``CUDA_MPS_ACTIVE_THREAD_PERCENTAGE=20`` is set
+automatically by the launch file for the controller manager.
 
 **One-time setup (on the Jetson host, outside the container):**
 
@@ -478,25 +498,6 @@ following on the Jetson host:
    EOF
 
 Then recreate the container (``isaac-ros activate``).
-
-Real-Time Scheduling for ``ros2_control``
-^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
-
-The controller manager needs FIFO scheduling priority to hit 200 Hz without
-jitter. The container's ``rtprio`` ulimit defaults to ``0``, which blocks
-this. Raise it by running the following on the Jetson host:
-
-.. code-block:: bash
-
-   echo '--ulimit rtprio=99' >> ~/.isaac_ros_dev-dockerargs
-
-Then recreate the container. Inside the container, confirm:
-
-.. code-block:: bash
-
-   ulimit -r
-
-The output should be ``99``.
 
 API
 ---
@@ -581,7 +582,8 @@ Troubleshooting
 Verify MPS Is Reachable From the Container
 ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
 
-From inside the Isaac ROS dev container:
+Only needed when running a GPU control-loop policy alongside GR00T. From
+inside the Isaac ROS dev container:
 
 .. code-block:: bash
 
@@ -613,8 +615,13 @@ Controller Overruns / Robot Falls
 If the AGILE controller reports overruns or the robot fails to maintain
 balance under GR00T load on real hardware, verify:
 
-* The CUDA MPS daemon is running on the host and its socket is mounted
-  into the container (refer to above).
+* The launch log shows ``use_cpu: true`` for the AGILE ``inference_controller``.
+  A controller group that overrides the inference controller parameters must
+  keep ``use_cpu: true``.
+* No other process keeps the CPU cores busy, because AGILE inference runs on
+  the CPU.
 * ``ulimit -r`` inside the container prints ``99``, not ``0``.
+* For GPU control-loop policies, verify the CUDA MPS daemon is running on the
+  host and its socket is mounted into the container (refer to above).
 
 .. |package_name| replace:: ``isaac_ros_unitree_g1_gr00t``

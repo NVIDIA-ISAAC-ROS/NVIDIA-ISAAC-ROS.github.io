@@ -1,0 +1,139 @@
+========================
+Initialize Isaac ROS CLI
+========================
+
+This step initializes the Isaac ROS CLI on your system.
+
+#. Install the Isaac ROS CLI:
+
+   .. code:: bash
+
+      sudo apt-get install isaac-ros-cli
+
+#. Configure the environment isolation mode you selected earlier:
+
+   .. tab-set::
+
+      .. tab-item:: Docker
+         :sync: docker
+
+         #. Complete platform-specific Docker setup:
+
+            .. tab-set::
+
+               .. tab-item:: x86 Platforms
+                  :sync: x86
+
+                  #. Complete the Docker Engine setup using the `official Ubuntu instructions <https://docs.docker.com/engine/install/ubuntu/#install-using-the-repository>`__.
+
+                  #. Install and configure ``nvidia-container-toolkit`` for Docker using the official instructions:
+
+                     - `Install NVIDIA Container Toolkit <https://docs.nvidia.com/datacenter/cloud-native/container-toolkit/latest/install-guide.html#with-apt-ubuntu-debian>`__
+                     - `Configure Docker runtime <https://docs.nvidia.com/datacenter/cloud-native/container-toolkit/latest/install-guide.html#configuring-docker>`__
+
+                  #. Add your user to the ``docker`` group:
+
+                     .. code:: bash
+
+                        sudo usermod -aG docker $USER
+                        newgrp docker
+
+               .. tab-item:: Jetson Platforms
+                  :sync: jetson
+
+                  #. Complete the `Jetson AGX Thor Docker Setup guide <https://docs.nvidia.com/jetson/agx-thor-devkit/user-guide/latest/setup_docker.html>`__ or `Jetson AGX Orin Docker Setup guide <https://docs.nvidia.com/jetson/agx-orin-devkit/user-guide/latest/setup_docker.html>`__.
+
+               .. tab-item:: DGX Spark Platforms
+                  :sync: dgx_spark
+
+                  #. Docker and NVIDIA Container Toolkit are already configured on DGX Spark. Refer to the `DGX Spark container runtime documentation <https://docs.nvidia.com/dgx/dgx-spark/nvidia-container-runtime-for-docker.html#installation>`__.
+
+                  #. Add your user to the ``docker`` group:
+
+                     .. code:: bash
+
+                        sudo usermod -aG docker $USER
+                        newgrp docker
+
+         #. Restart Docker:
+
+            .. code:: bash
+
+               sudo systemctl daemon-reload && sudo systemctl restart docker
+
+         #. Run Docker pre-flight checks:
+
+            .. code:: bash
+
+               docker info | grep -E "Runtimes|Default Runtime"
+               docker run --rm hello-world
+               docker run --rm --gpus all ubuntu:24.04 bash -lc 'echo "NVIDIA runtime OK"'
+
+            Confirm that Docker lists available runtime entries, ``hello-world`` exits successfully,
+            and the GPU runtime check prints ``NVIDIA runtime OK``.
+
+         #. Initialize the Isaac ROS CLI:
+
+            .. code:: bash
+
+               sudo isaac-ros init docker
+
+         |
+
+         .. dropdown:: Customizing the Docker Image
+
+               The default Isaac ROS Docker image contains a core set of dependencies for basic Isaac ROS usage.
+
+               To add additional dependencies (for example, RealSense camera support), refer to the :ref:`Docker Mode Configuration <concepts/dev_env/index:Docker Mode Configuration>` documentation.
+
+      .. tab-item:: Virtual Environment
+         :sync: venv
+
+         #. Configure your host environment for Isaac ROS:
+
+            .. include:: _snippets/host_env_setup.rst
+
+         #. Initialize the Isaac ROS CLI:
+
+            .. code:: bash
+
+               sudo isaac-ros init venv
+
+      .. tab-item:: Bare Metal
+         :sync: baremetal
+
+         .. caution::
+
+            The ``baremetal`` mode is only recommended for advanced users.
+
+            This mode installs Isaac ROS packages and their dependencies into your system Python environment.
+
+            Without proper care, this has the potential to **break your host system**.
+
+         #. Configure your host environment for Isaac ROS:
+
+            .. include:: _snippets/host_env_setup.rst
+
+         #. Initialize the Isaac ROS CLI:
+
+            .. code:: bash
+
+               sudo isaac-ros init baremetal
+
+            Acknowledge the prompt, then confirm to continue.
+
+            .. dropdown:: Unattended/Non-Interactive Installation
+
+               In some cases, it may be desirable to skip the prompt when initializing the ``baremetal`` mode.
+
+               To perform a non-interactive installation, use the ``--yes`` flag:
+
+               .. code:: bash
+
+                  sudo isaac-ros init baremetal --yes
+
+.. dropdown:: Configuring the Isaac ROS Development Environment
+
+   The Isaac ROS CLI uses layered configuration files to manage settings across all isolation modes.
+
+   To use these configuration files and customize your development environment, refer to the :doc:`Isaac ROS Development Environment </concepts/dev_env/index>` page.

@@ -1,0 +1,46 @@
+==================================
+Configure Isaac ROS Apt Repository
+==================================
+
+This step configures the Isaac ROS Apt Repository on your system.
+
+The NVIDIA Isaac ROS Apt Repository hosts the following categories of packages for all users:
+
+- Isaac ROS CLI package for managing Isaac ROS development environments
+- Pre-built Isaac ROS packages for currently-supported platforms
+- Auxiliary packages to improve developer experience or to support a legacy OS
+
+To configure the Isaac ROS Apt Repository, follow the steps below:
+
+#. Set the locale on your host system to UTF-8:
+
+   .. code:: bash
+
+      locale  # check for UTF-8
+
+      sudo apt update && sudo apt install locales
+      sudo locale-gen en_US en_US.UTF-8
+      sudo update-locale LC_ALL=en_US.UTF-8 LANG=en_US.UTF-8
+      export LANG=en_US.UTF-8
+
+      locale  # verify settings
+
+#. Install the dependencies:
+
+   .. code:: bash
+
+      sudo apt update && sudo apt install curl gnupg
+      sudo apt install software-properties-common
+      sudo add-apt-repository universe
+
+#. Source the Isaac ROS Apt Repository:
+
+   Select your platform to see the appropriate APT repository sourcing instructions.
+
+   .. apt_platform_tabs::
+
+.. note::
+
+   This repository provides the Isaac ROS CLI and Isaac ROS packages. Virtual Environment and
+   Bare Metal users configure the separate :doc:`Isaac ROS Buildfarm <isaac_ros_buildfarm_cdn>`
+   repository when they :doc:`initialize Isaac ROS CLI </getting_started/initroscli>`.

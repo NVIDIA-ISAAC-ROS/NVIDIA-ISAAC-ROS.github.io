@@ -16,11 +16,14 @@ Set Up Development Environment
 Build |package_name|
 ~~~~~~~~~~~~~~~~~~~~
 
-#. Install ``jtop`` on the host machine:
+#. Install ``jtop`` on the host machine, then install and restart its service:
 
-   .. code:: bash
+   .. include:: /repositories_and_packages/isaac_ros_jetson/_snippets/install_jtop_host.rst
 
-      sudo pip3 install --break-system-packages -U jetson-stats
+   .. warning::
+
+      Do not upgrade ``jetson-stats`` separately on the host or in the Isaac ROS environment.
+      The ``jtop`` service and client must have the same major and minor version.
 
 .. tabs::
 
@@ -67,8 +70,7 @@ Build |package_name|
 
          .. code:: bash
 
-            sudo pip3 install --break-system-packages -U jetson-stats && \
-               rosdep update && rosdep install --from-paths ${ISAAC_ROS_WS}/src/isaac_ros_jetson/isaac_ros_jetson_stats --ignore-src -y
+            rosdep update && rosdep install --from-paths ${ISAAC_ROS_WS}/src/isaac_ros_jetson/isaac_ros_jetson_stats --ignore-src -y
 
       #. Build the package from source:
 
@@ -91,13 +93,6 @@ Build |package_name|
 
 Run Launch File
 ~~~~~~~~~~~~~~~
-
-#. Install ``jtop`` in the Isaac ROS environment:
-
-   .. code:: bash
-
-      sudo apt-get install python3-pip
-      sudo pip3 install --break-system-packages -U jetson-stats
 
 #. Run the following launch files to spin up a demo of this package:
 
@@ -206,30 +201,35 @@ Troubleshooting
 ``jtop`` Not Working
 ~~~~~~~~~~~~~~~~~~~~
 
-Symptoms
-^^^^^^^^
+Symptom
+^^^^^^^
 
 The ``jtop`` node fails to start.
 
 Solution
 ^^^^^^^^
 
-Exit the Isaac ROS environment and install ``jetson-stats`` on your host:
+Exit the Isaac ROS environment, install ``jetson-stats`` on your host, and install and restart its service:
 
-.. code:: bash
+.. include:: /repositories_and_packages/isaac_ros_jetson/_snippets/install_jtop_host.rst
 
-   sudo pip3 install --break-system-packages -U jetson-stats
+Then restart the Isaac ROS environment so that it picks up the ``jtop`` socket.
 
 Mismatch version ``jtop`` service and client
 ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
 
-Update your ``jtop`` package on your host and reboot the Isaac ROS container.
+The ``jtop`` service on the host and the ``jtop`` client in the Isaac ROS environment must have
+the same major and minor version. Install the supported version on your host, restart its
+service, and then restart the Isaac ROS environment:
+
+.. include:: /repositories_and_packages/isaac_ros_jetson/_snippets/install_jtop_host.rst
+
+If ``jetson-stats`` was upgraded inside the Isaac ROS environment, also restore the supported
+version there by reinstalling its Debian package:
 
 .. code:: bash
 
-   sudo pip3 install --break-system-packages -U jetson-stats
-
-You may need to reboot the host.
+   sudo apt-get install --reinstall -y python3-jetson-stats-pip-shim
 
 Diagnostics Viewer doesn't appear
 ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~

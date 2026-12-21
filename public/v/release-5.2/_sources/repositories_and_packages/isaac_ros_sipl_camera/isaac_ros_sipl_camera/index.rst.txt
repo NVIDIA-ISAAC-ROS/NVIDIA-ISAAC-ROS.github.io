@@ -1,0 +1,1397 @@
+==============
+|package_name|
+==============
+
+:ir_github:`<isaac_ros_sipl_camera> <isaac_ros_sipl_camera>`
+
+Supported Cameras
+-----------------
+
+Any cameras with SIPL UDDF drivers can use this package to integrate with ROS.
+This package provides reference configurations for the following camera setups with SIPL drivers. Each setup guide describes the supported and verified hardware.
+
+.. list-table::
+    :header-rows: 1
+
+    * - Camera
+      - Transport
+      - Host Setup
+    * - `Leopard Imaging Eagle Stereo Camera <https://leopardimaging.com/product/depth-sensing/stereoscopic-cameras/li-vb1940-stxxx-10gige/li-vb1940-vcl-st80-10gige-120h-poe/>`__
+      - Camera-over-Ethernet (CoE)
+      - :doc:`Eagle Stereo Camera Setup </getting_started/sensors/eagle_setup>`
+    * - `Leopard Imaging Hawk Stereo Camera <https://leopardimaging.com/leopard-imaging-hawk-stereo-cameras/>`__
+      - GMSL2
+      - :doc:`Hawk Stereo Camera Setup </getting_started/sensors/hawk_setup>`
+    * - `Sensing S56C Stereo Camera (VB1940) <https://wiki.sensing-world.com/docs/6_1_Camera/Binocular_Camera/S56>`__
+      - GMSL2
+      - :doc:`Sensing S56C and SHF3L Cameras Setup </getting_started/sensors/sensing_thor_setup>`
+    * - `Sensing SHF3L Camera (GW5) <https://wiki.sensing-world.com/docs/6_1_Camera/Monocular_Camera/SHF3L>`__
+      - GMSL2
+      - :doc:`Sensing S56C and SHF3L Cameras Setup </getting_started/sensors/sensing_thor_setup>`
+
+JetPack includes platform configurations for other cameras that can be used with this package. To list them, build the `SIPL Query sample <https://docs.nvidia.com/jetson/archives/:ir_l4t_version:/DeveloperGuide/SD/CameraDevelopment/SIPLFramework/SIPL-for-L4T/SIPL-Query-sample.html#building>`__ and run ``nvsipl_query -l``. This package and its documentation do not cover or validate cameras outside the preceding table.
+
+
+Quickstart
+----------
+
+Set Up Development Environment
+^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+.. include:: /_snippets/set_up_dev_env.rst
+
+Complete the following additional SIPL setup:
+
+#. (Required when building from source) Install the SIPL and Multimedia API headers on the host. Use the method that matches how JetPack was installed or updated on your Jetson:
+
+   - **SDK Manager:** The SIPL and Multimedia API headers are installed with NVIDIA SDK Manager when selecting the optional packages during installation.
+     For installation instructions, see the `JetPack Installation Guide <https://developer.nvidia.com/embedded/jetpack/downloads>`__.
+
+   - **ISO image or apt upgrade:** If JetPack was installed from an ISO image or updated with ``sudo apt dist-upgrade``, install or update the SIPL and Multimedia API headers manually:
+
+     .. include:: /_snippets/install_sipl_multimedia_apis.rst
+
+   Confirm that the SIPL and Multimedia API header directories exist on the host:
+
+   .. code:: bash
+
+      ls -d /usr/src/jetson_sipl_api/sipl/include /usr/src/jetson_multimedia_api/include
+
+#. .. _sipl_camera_device_permissions:
+
+   Ensure the user running the camera has access to the required host devices in the active environment:
+
+   - ``video`` group access for imaging buffers and VI/ISP capture channels.
+   - ``i2c`` and ``gpio`` group read/write access for host I2C and GPIO devices.
+   - Read/write access to ``/dev/fsync-group`` for GMSL configurations that control the Tegra FSYNC generator.
+
+   Configure permissions for your environment mode:
+
+   - **Docker mode:** ``isaac-ros activate`` configures all of these permissions automatically when the container starts via :ir_repo:`run_dev.py <isaac-ros-cli> <scripts/run_dev/run_dev.py>` (which exposes the host devices) and :ir_repo:`workspace-entrypoint.sh <isaac-ros-cli> <docker/scripts/workspace-entrypoint.sh>`.
+   - **Virtual Environment and Bare Metal modes:** Configure permissions on the Jetson host manually as follows:
+
+     a. Add your host user to ``video``, ``i2c``, and ``gpio``, then log out and back in for the new membership to take effect:
+
+        .. code:: bash
+
+           sudo usermod -aG video,i2c,gpio "$USER"
+
+     b. If your configuration controls the Tegra FSYNC generator (such as the bundled Hawk stereo configuration), grant the ``video`` group read/write access to ``/dev/fsync-group``:
+
+        .. code:: bash
+
+           sudo chgrp video /dev/fsync-group
+           sudo chmod 0660 /dev/fsync-group
+
+        Reapply this after a reboot as ``/dev`` permissions reset on boot.
+
+   Verify device access in the active Isaac ROS environment:
+
+   .. code:: bash
+
+      [ -r /dev/nvmap ] && echo "video: ok" || echo "video: missing access"
+      [ -r /dev/i2c-0 ] && [ -w /dev/i2c-0 ] && echo "i2c: ok" || echo "i2c: missing access"
+      [ -r /dev/gpiochip0 ] && [ -w /dev/gpiochip0 ] && echo "gpio: ok" || echo "gpio: missing access"
+      [ -r /dev/fsync-group ] && [ -w /dev/fsync-group ] && echo "fsync-group: ok" || echo "fsync-group: missing access or not enabled"
+
+Build |package_name|
+^^^^^^^^^^^^^^^^^^^^
+
+.. tabs::
+
+   .. tab:: Binary Package
+
+      #. Activate the Isaac ROS environment:
+
+         .. code:: bash
+
+            isaac-ros activate
+
+      #. Install the prebuilt Debian package:
+
+         :ir_apt:
+
+         .. code:: bash
+
+            sudo apt-get install -y ros-:ir_ros_distro:-isaac-ros-sipl-camera
+            source /opt/ros/:ir_ros_distro:/setup.bash
+
+      #. (Optional) Replace the mock calibration files if you have the camera's calibration data. See section on `Camera Calibration Overrides`_ for more details. The configuration uses mock calibration files by default.
+
+   .. tab:: Build from Source
+
+      #. Install Git LFS:
+
+         .. code:: bash
+
+            sudo apt-get install -y git-lfs && git lfs install
+
+      #. Clone this repository under ``${ISAAC_ROS_WS}/src``:
+
+         .. code:: bash
+
+            cd ${ISAAC_ROS_WS}/src && \
+               git clone :ir_clone:`<isaac_ros_sipl_camera>`
+
+      #. Activate the Isaac ROS environment:
+
+         .. code:: bash
+
+            isaac-ros activate
+
+      #. Use ``rosdep`` to install the package's dependencies:
+
+         :ir_apt:
+
+         .. code:: bash
+
+            rosdep update && rosdep install --from-paths ${ISAAC_ROS_WS}/src/isaac_ros_sipl_camera/isaac_ros_sipl_camera --ignore-src -y
+
+      #. (Optional) Replace the mock calibration files if you have the camera's calibration data. See section on `Camera Calibration Overrides`_ for more details. The configuration uses mock calibration files by default.
+
+      #. Build the package from source:
+
+         .. code:: bash
+
+            cd ${ISAAC_ROS_WS} && \
+               colcon build --symlink-install --packages-up-to isaac_ros_sipl_camera --base-paths ${ISAAC_ROS_WS}/src/isaac_ros_sipl_camera/isaac_ros_sipl_camera
+
+      #. Source the ROS workspace:
+
+         .. note::
+
+            Make sure to repeat this step in **every** terminal created inside the Isaac ROS environment.
+
+            Because this package was built from source, the enclosing workspace must be sourced for ROS to be able to find the package's contents.
+
+         .. code:: bash
+
+            source install/setup.bash
+
+Run Launch File
+^^^^^^^^^^^^^^^
+
+.. tabs::
+
+   .. tab:: Monocular Camera
+
+      #. Launch the monocular camera node with RGB8 conversion:
+
+         .. code:: bash
+
+            ros2 launch isaac_ros_sipl_camera sipl_camera.launch.py encoding_desired:=rgb8
+
+   .. tab:: Eagle Stereo Camera
+
+      #. Launch the Eagle stereo camera with RGB8 conversion:
+
+         The default parameter file targets the Eagle VB1940 camera with ``eagle_stereo.yaml`` so no ``param_file`` argument is needed.
+
+         .. note::
+
+            The SIPL ``VB1940_Stereo`` platform configuration enables synchronized stereo capture. In JetPack 7.2.0, a known bug corrupts the right edge of the image in this configuration. This bug is fixed in the JetPack 7.2.1 driver packages. A separate known issue remains where the left and right frames from the same capture can intermittently report capture timestamps about 18 ms apart, which interferes with stereo pairing. Until this issue is fixed, ``eagle_stereo.yaml`` sets ``platform_config`` to ``VB1940``, which runs the sensors as independent pipelines.
+
+         .. code:: bash
+
+            ros2 launch isaac_ros_sipl_camera sipl_stereo_camera.launch.py encoding_desired:=rgb8
+
+   .. tab:: Hawk Stereo Camera
+
+      #. Launch the Hawk stereo camera with RGB8 conversion and stereo frame-pair gating enabled:
+
+         The ``hawk_stereo.yaml`` parameter file defaults to ``0x0001``, which assumes the Hawk is connected to **channel 0**. See `GMSL Parameters`_ for more details.
+
+         .. code:: bash
+
+            ros2 launch isaac_ros_sipl_camera sipl_stereo_camera.launch.py \
+                param_file:=$(ros2 pkg prefix --share isaac_ros_sipl_camera)/config/hawk_stereo.yaml \
+                enforce_stereo_pairs:=true encoding_desired:=rgb8
+
+   .. tab:: Sensing S56C and SHF3L Cameras
+
+      Complete the :doc:`Sensing Thor GMSL2 Camera Setup
+      </getting_started/sensors/sensing_thor_setup>`. Refer to
+      `Camera Platform Configuration`_ to run a different set of cameras.
+
+      Before launching, apply the :ref:`Sensing Thor power and clock settings <sensing_thor_power_settings>`
+      for capture stability.
+
+      .. tabs::
+
+         .. tab:: S56C Stereo
+
+            Launch the S56C stereo camera with RGB8 conversion:
+
+            .. code:: bash
+
+               ros2 launch isaac_ros_sipl_camera sipl_stereo_camera.launch.py \
+                  param_file:=$(ros2 pkg prefix --share isaac_ros_sipl_camera)/config/s56c_stereo.yaml \
+                  enforce_stereo_pairs:=true \
+                  encoding_desired:=rgb8
+
+         .. tab:: SHF3L Monocular
+
+            Launch one SHF3L camera on CAM2 with RGB8 conversion:
+
+            .. code:: bash
+
+               ros2 launch isaac_ros_sipl_camera sipl_camera.launch.py \
+                  param_file:=$(ros2 pkg prefix --share isaac_ros_sipl_camera)/config/shf3l_mono.yaml \
+                  encoding_desired:=rgb8
+
+            Use ``shf3l_mono_cam3.yaml`` instead to select CAM3.
+
+         .. tab:: S56C + SHF3L Multi-Cameras
+
+            Launch the S56C stereo camera and two SHF3L cameras with RGB8 conversion:
+
+            .. code:: bash
+
+               ros2 launch isaac_ros_sipl_camera sipl_multi_camera.launch.py \
+                  param_file:=$(ros2 pkg prefix --share isaac_ros_sipl_camera)/config/s56c_shf3l_mixed.yaml \
+                  encoding_desired:=rgb8
+
+      .. conditional_render:: internal
+
+         .. note::
+
+            Jetson Linux R39.2 requires the YUV422-patched Camera HAL installed by the
+            Sensing driver package. When running an Isaac ROS SIPL launch target with
+            Bazel, pass the patched host HAL to the launched process with
+            ``--run_under``:
+
+            .. code:: bash
+
+               bazel run \
+                  --run_under="env LD_PRELOAD=/usr/lib/aarch64-linux-gnu/nvidia/libnvcamerahal.so" \
+                  --config=jetpack72 \
+                  --config=arm64_native \
+                  //ros_ws/src/isaac_ros_sipl_camera/isaac_ros_sipl_camera:sipl_multi_camera_launch
+
+            This workaround is no longer needed when the native SIPL camera library supports YUV.
+
+   .. tab:: Eagle Stereo Camera with RGB8 Conversion and Rectification
+
+      #. Launch the stereo camera with RGB8 format conversion and image rectification:
+
+         .. code:: bash
+
+            ros2 launch isaac_ros_sipl_camera sipl_stereo_camera.launch.py \
+                encoding_desired:=rgb8 enable_rectify:=true
+
+Visualize Results
+^^^^^^^^^^^^^^^^^
+
+The following verification and visualization examples use a running stereo camera.
+
+#. Open a **new** terminal and activate the Isaac ROS environment:
+
+   .. code:: bash
+
+      isaac-ros activate
+
+#. Verify that the camera topics are publishing:
+
+   .. code:: bash
+
+      ros2 topic list
+      ros2 topic hz /left/camera_info
+
+   Example output for the Hawk stereo launch above with RGB8 conversion and stereo frame-pair gating enabled (``enforce_stereo_pairs:=true``):
+
+   .. code:: text
+
+    /left/camera_info
+    /left/camera_info_unsynced
+    /left/image_converted
+    /left/image_raw
+    /left/image_raw_unsynced
+    /right/camera_info
+    /right/camera_info_unsynced
+    /right/image_converted
+    /right/image_raw
+    /right/image_raw_unsynced
+    /tf_static
+    average rate: 28.127
+    min: 0.000s max: 0.334s std dev: 0.05718s window: 30
+    ...
+
+
+#. Visualize the camera image streams with your preferred tool.
+
+   ``rqt_image_view`` requires conversion of native ``NV12`` images to a supported encoding such as RGB. RViz and Foxglove also accept native ``NV12`` images directly.
+   The launch examples above enable conversion with ``encoding_desired:=rgb8``. The viewer examples below subscribe to the ``image_converted`` topics.
+
+   It's recommended to view full-resolution images locally on the Jetson rather than remotely over the network because of the high bandwidth required. For remote viewing, resizing with ``enable_resize:=true`` and subscribing to the ``image_resize`` topics can reduce the bandwidth and latency. If encoding is desired, use ``enable_encoding:=true`` and configure H.264 decoding on the visualizer side for the ``image_compressed`` topics. See `Launch File Parameters`_ for resizing and encoding parameter details.
+
+   .. tab-set::
+
+      .. tab-item:: rqt_image_view
+
+         .. code:: bash
+
+            sudo apt-get install -y ros-:ir_ros_distro:-rqt-image-view
+            source /opt/ros/:ir_ros_distro:/setup.bash
+            ros2 run rqt_image_view rqt_image_view /left/image_converted
+
+
+      .. tab-item:: Foxglove Studio
+
+         .. code:: bash
+
+            sudo apt-get install -y ros-:ir_ros_distro:-foxglove-bridge
+            source /opt/ros/:ir_ros_distro:/setup.bash
+            ros2 run foxglove_bridge foxglove_bridge --ros-args \
+              -p port:=9090 \
+              -p send_buffer_limit:=30000000 \
+              -p max_qos_depth:=5 \
+              -p use_compression:=false
+
+         This configuration is recommended for high-rate camera streams:
+         ``max_qos_depth`` bounds per-topic queue growth, and ``send_buffer_limit`` helps avoid dropped
+         messages under burst load.
+
+         Open Foxglove Studio and connect to your ROS 2 bridge following the instructions in
+         `Foxglove Studio ROS 2 Bridge <https://docs.foxglove.dev/docs/getting-started/frameworks/ros2>`__.
+         Then add Image panels for ``/left/image_converted`` and ``/right/image_converted``.
+
+      .. tab-item:: RViz2
+
+         .. code:: bash
+
+            sudo apt-get install -y ros-:ir_ros_distro:-rviz2
+            source /opt/ros/:ir_ros_distro:/setup.bash
+            rviz2
+
+         In RViz2, add **Image** displays and set the topics to
+         ``/left/image_converted`` and ``/right/image_converted``.
+
+Tutorials
+---------
+
+Camera Platform Configuration
+^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+A platform configuration file is a SIPL JSON file that describes the camera hardware: its transports, such as GMSL deserializers or CoE sensor bridges, the camera modules on each, and the platform configurations that combine them. SIPL ships a built-in database of these files, which defines, for example, the ``VB1940`` platform configuration used by the Eagle CoE camera. A custom platform can be provided with the ``platform_config_file`` node parameter and the file allows selecting named platform configurations with ``platform_config``. Refer to the `SIPL JSON Query Guide <https://docs.nvidia.com/jetson/archives/:ir_l4t_version:/DeveloperGuide/SD/CameraDevelopment/SIPLFramework/SIPL-for-L4T/SIPL-JSON-Query-Guide.html>`__ for the file format details.
+
+To use another platform, copy a suitable supplied camera YAML and configure
+``platform_config_file``, ``platform_config``, and ``link_mask`` together.
+Select that file with ``param_file``:
+
+.. code:: bash
+
+    ros2 launch isaac_ros_sipl_camera sipl_multi_camera.launch.py \
+        param_file:=/path/to/rig.yaml
+
+A platform configuration either combines several modules or describes a single module. With a combined GMSL cameras platform configuration, ``link_mask`` selects which modules run, so one ``platform_config`` covers every subset of the wiring.
+
+Use ``SiplCameraNode`` for one camera, ``SiplStereoCameraNode`` for one stereo pair, and ``SiplMultiCameraNode`` for any other set of cameras on a shared transport. Refer to `SiplMultiCameraNode`_ for details about deserializer ownership.
+
+When changing the camera set in a multi-camera parameter file:
+
+* Keep ``cameras`` and each ``camera.<name>.sensor_id`` consistent with the sensors enabled by ``link_mask``.
+* Update ``stereo_pairs`` to name only selected cameras. Configure timestamp alignment with ``align_stereo_timestamps`` and frame-pair gating with the launch file's ``enforce_stereo_pairs`` parameter.
+* Keep per-camera calibration, color, and NITO settings consistent with the selected sensors. Capture-only YUV pipelines do not use a NITO file.
+
+Example Platform Configuration Files
+"""""""""""""""""""""""""""""""""""""
+
+The package bundles three platform configuration files for the Sensing ``S56C`` stereo camera and ``SHF3L`` cameras. Each describes the same cameras on a different GMSL adapter topology and defines the same ``S56C_1_SHF3L_2`` platform configuration, which places the ``S56C`` on link 0 and the ``SHF3L`` cameras on links 2 and 3 as described in the :doc:`Sensing Thor GMSL2 Camera Setup </getting_started/sensors/sensing_thor_setup>` for the ``trd1_g2a`` adapter.
+
+.. list-table::
+   :header-rows: 1
+
+   * - Platform configuration file
+     - Target adapter
+     - Transports
+     - Link mask
+   * - ``s56c_shf3l_mixed_trd1_g2a.json``
+     - Sensing TRD1 G2A Thor kit
+     - Two MAX96712: CSI-AB for ``CAM4`` to ``CAM7``, CSI-CD for ``CAM0`` to ``CAM3``
+     - ``[0x0000, 0x000D]``
+   * - ``s56c_shf3l_mixed_h2plus.json``
+     - Unitree H2+
+     - One MAX96712 on CSI-AB
+     - ``[0x000D]``
+   * - ``s56c_shf3l_mixed_max96724.json``
+     - MAX96724 adapter
+     - One MAX96724 on CSI-AB
+     - ``[0x000D]``
+
+Enabling links 0, 2, and 3 gives a mask of ``0x0001 | 0x0004 | 0x0008 = 0x000D``. On the TRD1 G2A kit, ``CAM0`` to ``CAM3`` are on the second deserializer, so the mask goes in the second ``link_mask`` entry. For the same cameras on ``CAM4``, ``CAM6``, and ``CAM7``, put the mask in the first entry and use sensor IDs 4 to 7. ``[0x000D, 0x000D]`` runs both sets.
+
+Use ``package://isaac_ros_sipl_camera/config/<filename>`` for ``platform_config_file`` when selecting a bundled JSON.
+
+``s56c_shf3l_mixed_trd1_g2a.json`` is a copy of ``query/trd1_g2a/s56c_shf3l_mixed.json`` from the Sensing driver package. Refer to the `Sensing driver package README <https://github.com/SENSING-Technology/nvidia-jetson-camera-drivers/blob/main/Jetson%20AGX%20Thor%20Devkit/TRD1_G2A/JetPack7.2/TRD1_G2A_AGX_THOR_SIPL_JP7.2_L4TR39.2/Readme.md>`__ for the drivers and the associated platform configuration JSON.
+
+Camera Calibration Overrides
+^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+Provide calibration files using ``package://`` or ``file://`` URLs. Example
+calibration files are available in the package ``config/`` directory for quick
+testing.
+
+The following example shows how to set the calibration file in a YAML
+parameter file:
+
+.. code-block:: yaml
+
+    sipl_camera:
+      ros__parameters:
+        camera_info_url: "package://isaac_ros_sipl_camera/config/mock_mono_camera_info.yaml"
+
+Verifying Stereo Camera Calibration
+^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+Given the camera's calibration data, you may use the epipolar test :ir_repo:`isaac_ros_rectify_stereo_epipolar_test.py <isaac_ros_image_pipeline> <isaac_ros_image_proc/test/isaac_ros_rectify_stereo_epipolar_test.py>` in
+:doc:`isaac_ros_image_proc </repositories_and_packages/isaac_ros_image_pipeline/isaac_ros_image_proc/index>`
+package to validate that your stereo camera calibration produces accurately rectified
+images based on epipolar line tests.
+
+Several files are required to run the test and should be placed in the ``rectify_stereo`` test cases directory of the ``isaac_ros_image_proc`` package.
+
+#. Refer to the quickstart section for the :doc:`isaac_ros_image_proc </repositories_and_packages/isaac_ros_image_pipeline/isaac_ros_image_proc/index>` package on how to clone and build the package.
+
+#. Capture one left/right raw image pair of PNG files that contains a visible checkerboard pattern. For example, :ir_repo:`image_raw_right.png <isaac_ros_image_pipeline> <isaac_ros_image_proc/test/test_cases/rectify_stereo/stereo_chessboard0/image_raw_right.png>`
+
+#. Create test configuration JSON files for the left and right camera respectively: ``image_raw_left.json`` and ``image_raw_right.json``. These files should reference the PNG files and include the checkerboard inner-corner grid size (rows x columns). For example, :ir_repo:`image_raw_right.json <isaac_ros_image_pipeline> <isaac_ros_image_proc/test/test_cases/rectify_stereo/stereo_chessboard0/image_raw_right.json>`
+
+   .. note::
+
+      The checkerboard size must use inner-corner counts (for example, a 10x7
+      square grid uses a 9x6 inner-corner size).
+
+#. Create camera info JSON files for left and right camera respectively: ``camera_info_left.json`` and ``camera_info_right.json``. For example, :ir_repo:`camera_info_right.json <isaac_ros_image_pipeline> <isaac_ros_image_proc/test/test_cases/rectify_stereo/stereo_chessboard0/camera_info_right.json>`
+
+#. Place all the PNG and JSON files in the ``rectify_stereo`` test cases directory of the ``isaac_ros_image_proc``
+   package:
+
+   .. code-block:: bash
+
+       cd "${ISAAC_ROS_WS}"
+       IMAGE_PROC_PATH="$(colcon list --packages-select isaac_ros_image_proc --paths-only)"
+       test -n "${IMAGE_PROC_PATH}" && \
+          mkdir -p "${IMAGE_PROC_PATH}/test/test_cases/rectify_stereo/sipl_stereo_camera" && \
+          cp <your_files> "${IMAGE_PROC_PATH}/test/test_cases/rectify_stereo/sipl_stereo_camera/"
+
+#. Build the ``isaac_ros_image_proc`` package after placing all the files:
+
+   .. code-block:: bash
+
+       colcon build --packages-up-to isaac_ros_image_proc
+       source install/setup.bash
+
+#. Run the test:
+
+   .. code-block:: bash
+
+       colcon test --packages-select isaac_ros_image_proc \
+           --event-handlers console_direct+ \
+           --ctest-args -R isaac_ros_rectify_stereo_epipolar_test
+
+#. Verify the test results. Passing the test indicates that the calibration accuracy is satisfactory. If the test fails, downstream packages that consume the rectified images may still function, but with degraded performance depending on your application's requirements.
+
+.. note::
+
+    A well-rectified pair has horizontal epipolar lines with sub-pixel mean error (less than 0.5 px) and max error under
+    approximately 1-2 px.
+
+Below are example outputs of the test with the epipolar lines drawn.
+
+.. grid:: 2
+
+    .. grid-item::
+
+        .. figure:: :ir_lfs:`<resources/isaac_ros_docs/repositories_and_packages/isaac_ros_sipl_camera/left_image_rect.jpg>`
+            :align: center
+
+            Left Rectified
+
+    .. grid-item::
+
+        .. figure:: :ir_lfs:`<resources/isaac_ros_docs/repositories_and_packages/isaac_ros_sipl_camera/right_image_rect.jpg>`
+            :align: center
+
+            Right Rectified
+
+.. only:: internal
+
+   Running the Package Tests
+   ^^^^^^^^^^^^^^^^^^^^^^^^^
+
+   **NVIDIA Internal:**
+
+   The capture tests need real hardware, so each one is gated on the camera it drives
+   and skips with a reason when that camera is not on the bench.
+
+   Set ``ISAAC_ROS_SIPL_CAMERAS`` to name the cameras that are wired up. Names are
+   matched case-insensitively and may be separated by commas, spaces, or both:
+
+   .. code-block:: bash
+
+       ISAAC_ROS_SIPL_CAMERAS=eagle,s56c colcon test --packages-select isaac_ros_sipl_camera
+
+   .. list-table::
+       :header-rows: 1
+
+       * - Name
+         - Camera
+         - Gating
+       * - ``eagle``
+         - Eagle stereo (CoE)
+         - Also probed, by pinging the camera over the CoE interface
+       * - ``hawk``
+         - Hawk stereo (GMSL2)
+         - Also probed, through the ``ar0234`` device-tree entry
+       * - ``s56c``
+         - S56C stereo (GMSL2)
+         - Declaration only
+       * - ``shf3l``
+         - SHF3L (GMSL2, YUV422)
+         - Declaration only
+
+   When ``ISAAC_ROS_SIPL_CAMERAS`` is unset, ``eagle`` and ``hawk`` are selected by default. When it is set it is an exhaustive allow list, so an
+   empty value skips every camera test.
+
+Concepts
+--------
+
+Package Architecture
+^^^^^^^^^^^^^^^^^^^^
+
+Nodes
+"""""
+
+``SiplCameraNode``
+~~~~~~~~~~~~~~~~~~
+
+Base node for monocular cameras. See `ROS Topics Published`_ and `ROS Node Parameters`_
+for the full interface specification.
+
+``SiplStereoCameraNode``
+~~~~~~~~~~~~~~~~~~~~~~~~
+
+Stereo camera node that extends ``SiplCameraNode``. See `ROS Topics Published`_ and
+`ROS Node Parameters`_ for the full interface specification.
+
+``SiplMultiCameraNode``
+~~~~~~~~~~~~~~~~~~~~~~~
+
+For GMSL cameras, only one SIPL camera node per deserializer can run at a time. SIPL takes
+exclusive ownership of the deserializer named in the platform configuration, so a second node
+using the same deserializer fails during SIPL platform configuration (``SetPlatformCfg``). Drive
+cameras that share a deserializer from a single ``SiplMultiCameraNode``.
+
+The multi-camera node can run one or more cameras from a single platform configuration,
+which can span multiple deserializers. The monocular and stereo nodes select their sensors
+automatically and need no explicit sensor IDs.
+
+Instead of the fixed ``left``/``right`` pipelines of the stereo node, it takes an
+ordered ``cameras`` list and a ``camera.<name>.*`` block per camera, and publishes
+each camera under its own ``<name>/`` topic prefix. Any number of the cameras can
+be grouped into synchronized ``stereo_pairs``.
+
+Data Flow
+^^^^^^^^^
+
+The optional nodes shown below are added by the example launch files based on launch
+arguments. See `Launch File Parameters`_ for details.
+
+.. mermaid::
+
+   flowchart TD
+      Camera["Camera / Stereo Camera"] -->|"GMSL2 or Ethernet (CoE)"| ISP["HW accelerated ISP"]
+      ISP -->|"NvSciBuf (NVMM buffer)"| SiplCameraNode["SiplCameraNode /<br/>SiplStereoCameraNode"]
+      SiplCameraNode -->|"aligned stereo timestamps"| SyncOrDrop["CameraDropNode<br/>(stereo pair gating, optional)"]
+      SiplCameraNode -.->|"gating disabled"| Raw(["image_raw / camera_info"])
+      SyncOrDrop -->|"complete pairs only"| Raw
+      Raw -->|"CUDA buffer"| Converter["ImageFormatConverterNode<br/>(optional)"]
+      Raw -->|"CUDA buffer"| Encoder["H.264 EncoderNode<br/>(optional, image_compressed)"]
+      Converter -->|"CUDA buffer"| Rectify["RectifyNode<br/>(optional)"]
+      Converter -->|"CUDA buffer"| Downstream["Downstream Nodes<br/>(SLAM, ESS, etc.)"]
+      Rectify -->|"CUDA buffer"| Downstream
+
+Message Timestamps
+^^^^^^^^^^^^^^^^^^
+
+By default, ``use_hw_timestamp`` is set to ``true`` and each image and its matching ``CameraInfo``
+message are stamped with the capture start-of-frame (SOF) timestamp that SIPL APIs provides in the
+Tegra timestamp counter (TSC) time domain.
+
+The node uses a periodically calibrated offset to convert the timestamp from the TSC time domain to
+the time domain of the node's ROS clock.
+
+SOF and EOF in this context denote transport frame boundaries, not sensor exposure boundaries.
+SOF occurs after exposure has started, but its exact relationship to exposure timing depends on the
+sensor, shutter mode, and transport.
+This SOF timestamp marks when the leading part of one transmitted image reaches the Jetson capture
+path before the image payload and ISP processing.
+
+* For GMSL2, the Video Input (VI)/NVCSI path records SOF as the image begins arriving from the
+  deserializer.
+* For CoE, the MGBE/RCE path records SOF as the first Ethernet packet marked as frame start arrives.
+
+If ``use_hw_timestamp`` is ``false``, the node instead stamps with the current ROS clock time after
+receiving the full frame after ISP processing.
+
+For the transport paths, refer to the NVIDIA `GMSL architecture overview
+<https://docs.nvidia.com/jetson/archives/:ir_l4t_version:/DeveloperGuide/SD/CameraDevelopment/SIPLFramework/SIPL-for-L4T/GMSL/GMSL-Architecture-Overview.html>`__
+and `Camera-over-Ethernet overview
+<https://docs.nvidia.com/jetson/archives/:ir_l4t_version:/DeveloperGuide/SD/CameraDevelopment/SIPLFramework/SIPL-for-L4T/CoE/CoE-Solution-Overview.html>`__.
+
+Color Conversion Limitation
+^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+The following limitation applies when ``ImageFormatConverterNode`` converts native
+``nv12`` output from SIPL ISP pipelines to packed RGB or BGR with
+``yuv_color_spec=bt709``. SIPL ISP
+buffers are allocated with ``NvSciColorStd_REC709_ER``, which is a full-range
+BT.709 color standard. CV-CUDA ``AdvCvtColor`` supports the BT.709 color matrix,
+but does not currently support the full-range ``REC709_ER`` variant. As a
+result, converted images can have slightly different luma contrast than a true
+full-range conversion. Native ``nv12`` and ``nv24`` output is unaffected.
+
+If exact full-range color reproduction is required, subscribe to the native
+camera output and convert it with a pipeline that supports ``REC709_ER``.
+
+YUV Capture Pipelines and ISP Bypass
+^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+Most cameras are typically RAW sensors processed by the Tegra ISP. YUV cameras such as
+the ``SHF3L`` instead have an on-sensor ISP and deliver YUV422 (UYVY) frames, so the
+Tegra ISP is bypassed entirely. Frames are taken from the SIPL capture (ICP)
+output and then converted to ``nv12`` on the GPU before publishing. Such pipelines
+need no NITO file and no auto-control plugin.
+
+Pipelines select their source automatically from the platform configuration.
+Sensors whose capture input format is YUV422 publish from capture, and everything
+else goes through ISP0. Capture pipelines support ``nv12`` only so a capture pipeline
+configured with any other encoding fails at startup.
+
+YUV422 camera's 4:2:2 chroma is decimated vertically to 4:2:0 by this conversion. That is
+unavoidable as the sensor cannot emit 4:2:0, SIPL cannot capture it, and ``nv12`` is the
+only encoding both the H.264 encoder and ``ImageFormatConverterNode`` accept for multi-planar input.
+
+TF Frame Tree
+^^^^^^^^^^^^^
+
+Monocular Camera
+""""""""""""""""
+
+This example uses the frame name ``camera``.
+
+.. mermaid::
+
+   flowchart TD
+      Camera["camera"] --> CameraOptical["camera_optical"]
+
+Stereo Camera
+"""""""""""""
+
+This example uses the frame names ``stereo``, ``stereo_left``, and ``stereo_right``.
+
+.. mermaid::
+
+   flowchart TD
+      StereoCamera["stereo"] --> LeftCamera["stereo_left"]
+      LeftCamera --> LeftOptical["stereo_left_optical"]
+      StereoCamera --> RightCamera["stereo_right"]
+      RightCamera --> RightOptical["stereo_right_optical"]
+
+API
+---
+
+Launch File Parameters
+^^^^^^^^^^^^^^^^^^^^^^
+
+The launch files start a SIPL camera node and optionally add hardware accelerated post-processing nodes per
+camera stream.
+
+The following parameters apply to all launch files.
+
+.. list-table::
+    :header-rows: 1
+
+    * - Parameter
+      - Default
+      - Description
+    * - ``param_file``
+      - See the camera-mode tabs below
+      - Path to the YAML parameter file
+    * - ``target_container``
+      - See the camera-mode tabs below
+      - Component container name
+    * - ``log_level``
+      - ``""``
+      - Container log level, for example ``debug``
+    * - ``camera_namespace``
+      - ``""`` (root)
+      - ROS namespace applied to every node in this launch file. Topic names below are relative to each camera stream's namespace. Use a distinct name to avoid topic or node-name collisions as needed.
+    * - ``encoding_desired``
+      - ``""`` (when empty, defers to the ``encoding_desired`` setting or ``nv12`` default if unset in ``param_file``)
+      - Explicit ``nv12`` or ``nv24`` overrides the native image raw format. Other formats such as ``rgb8`` or ``mono8`` enable ``ImageFormatConverterNode`` and also publish ``image_converted``.
+    * - ``enable_rectify``
+      - ``false``
+      - Adds ``RectifyNode``. Rectifies ``image_converted`` and publishes ``image_rect``.
+    * - ``enable_resize``
+      - ``false``
+      - Adds ``ResizeNode``. Resizes ``image_converted`` without first copying through CPU memory and publishes ``image_resize`` and ``camera_info_resize``.
+    * - ``resize_width``
+      - ``640``
+      - Width of each resized image in pixels
+    * - ``resize_height``
+      - ``480``
+      - Height of each resized image in pixels
+    * - ``enable_encoding``
+      - ``false``
+      - Adds ``EncoderNode``. H.264-encodes ``image_resize`` when resizing is enabled, otherwise ``image_raw``, and publishes ``image_compressed``.
+
+When rectification or resizing is enabled with a native ``encoding_desired`` value,
+the launch file forces conversion to ``rgb8`` for compatibility.
+
+.. tabs::
+
+   .. tab:: Monocular
+
+      ``sipl_camera.launch.py`` starts ``SiplCameraNode``.
+
+      .. list-table::
+          :header-rows: 1
+
+          * - Parameter
+            - Default
+            - Description
+          * - ``param_file``
+            - ``eagle_mono.yaml``
+            - Monocular camera parameters
+          * - ``target_container``
+            - ``sipl_camera_container``
+            - Component container name
+
+      For format conversion, the launch file reads ``yuv_color_spec`` from
+      ``param_file`` (default ``bt709``).
+
+   .. tab:: Stereo
+
+      ``sipl_stereo_camera.launch.py`` starts ``SiplStereoCameraNode``.
+
+      .. list-table::
+          :header-rows: 1
+
+          * - Parameter
+            - Default
+            - Description
+          * - ``param_file``
+            - ``eagle_stereo.yaml``
+            - Stereo camera parameters
+          * - ``target_container``
+            - ``sipl_camera_container``
+            - Component container name
+          * - ``enforce_stereo_pairs``
+            - ``false``
+            - When ``true``, align timestamps and publish only complete left/right image and ``camera_info`` pairs. When ``false``, preserve ``align_stereo_timestamps`` from ``param_file``.
+
+   .. tab:: Multi-Camera
+
+      ``sipl_multi_camera.launch.py`` starts ``SiplMultiCameraNode``.
+      Processing nodes run per camera, so cameras of different native
+      resolutions can be mixed in one rig.
+
+      .. list-table::
+          :header-rows: 1
+
+          * - Parameter
+            - Default
+            - Description
+          * - ``param_file``
+            - ``s56c_shf3l_mixed.yaml``
+            - Multi-camera parameters
+          * - ``target_container``
+            - ``sipl_multi_camera_container``
+            - Component container name
+          * - ``enforce_stereo_pairs``
+            - ``false``
+            - When ``true``, align timestamps and publish only complete pairs for each ``stereo_pairs`` entry independently. When ``false``, preserve ``align_stereo_timestamps`` from ``param_file``. Unpaired cameras are unchanged.
+
+ROS Topics Published
+^^^^^^^^^^^^^^^^^^^^
+
+.. tabs::
+
+   .. tab:: Monocular
+
+      ``SiplCameraNode``
+
+      .. list-table::
+          :header-rows: 1
+
+          * - ROS Topic
+            - Interface
+            - Description
+          * - ``image_raw``
+            - `sensor_msgs/Image <https://github.com/ros2/common_interfaces/blob/:ir_ros_distro:/sensor_msgs/msg/Image.msg>`__
+            - Raw camera image in ``nv12`` or ``nv24`` encoding.
+          * - ``camera_info``
+            - `sensor_msgs/CameraInfo <https://github.com/ros2/common_interfaces/blob/:ir_ros_distro:/sensor_msgs/msg/CameraInfo.msg>`__
+            - Camera intrinsic calibration data.
+          * - ``/tf_static``
+            - `tf2_msgs/TFMessage <https://github.com/ros2/geometry2/blob/ros2/tf2_msgs/msg/TFMessage.msg>`__
+            - Static transform from camera link to optical frame.
+
+   .. tab:: Stereo
+
+      ``SiplStereoCameraNode``
+
+      .. list-table::
+          :header-rows: 1
+
+          * - ROS Topic
+            - Interface
+            - Description
+          * - ``left/image_raw``
+            - `sensor_msgs/Image <https://github.com/ros2/common_interfaces/blob/:ir_ros_distro:/sensor_msgs/msg/Image.msg>`__
+            - Left camera raw image in ``nv12`` or ``nv24`` encoding.
+          * - ``right/image_raw``
+            - `sensor_msgs/Image <https://github.com/ros2/common_interfaces/blob/:ir_ros_distro:/sensor_msgs/msg/Image.msg>`__
+            - Right camera raw image in ``nv12`` or ``nv24`` encoding.
+          * - ``left/camera_info``
+            - `sensor_msgs/CameraInfo <https://github.com/ros2/common_interfaces/blob/:ir_ros_distro:/sensor_msgs/msg/CameraInfo.msg>`__
+            - Left camera intrinsic calibration data.
+          * - ``right/camera_info``
+            - `sensor_msgs/CameraInfo <https://github.com/ros2/common_interfaces/blob/:ir_ros_distro:/sensor_msgs/msg/CameraInfo.msg>`__
+            - Right camera intrinsic calibration data.
+          * - ``/tf_static``
+            - `tf2_msgs/TFMessage <https://github.com/ros2/geometry2/blob/ros2/tf2_msgs/msg/TFMessage.msg>`__
+            - Static transforms from stereo rig base to left/right optical frames.
+
+   .. tab:: Multi-Camera
+
+      ``SiplMultiCameraNode``
+
+      .. list-table::
+          :header-rows: 1
+
+          * - ROS Topic
+            - Interface
+            - Description
+          * - ``<name>/image_raw``
+            - `sensor_msgs/Image <https://github.com/ros2/common_interfaces/blob/:ir_ros_distro:/sensor_msgs/msg/Image.msg>`__
+            - Raw image for each entry of the ``cameras`` list.
+          * - ``<name>/camera_info``
+            - `sensor_msgs/CameraInfo <https://github.com/ros2/common_interfaces/blob/:ir_ros_distro:/sensor_msgs/msg/CameraInfo.msg>`__
+            - Intrinsic calibration data for each entry of the ``cameras`` list.
+          * - ``/tf_static``
+            - `tf2_msgs/TFMessage <https://github.com/ros2/geometry2/blob/ros2/tf2_msgs/msg/TFMessage.msg>`__
+            - Static transforms from the rig base to each camera's optical frame, plus a
+              derived baseline for each ``stereo_pairs`` entry.
+
+ROS Node Parameters
+^^^^^^^^^^^^^^^^^^^
+
+Common Parameters
+"""""""""""""""""
+
+.. list-table::
+    :header-rows: 1
+
+    * - ROS Parameter
+      - Type
+      - Default
+      - Description
+    * - ``platform_config``
+      - ``string``
+      - *required*
+      - SIPL platform configuration name, for example ``VB1940`` (Eagle CoE),
+        ``AR0234CS_HAWK`` (Hawk GMSL) or ``S56C_1_SHF3L_2``.
+    * - ``platform_config_file``
+      - ``string``
+      - ``""``
+      - Optional platform configuration file JSON to parse in addition to SIPL's
+        built-in database, for platform configurations the database does not ship. Accepts a
+        ``package://`` URL or a filesystem path. Empty uses the built-in database only.
+    * - ``nito_file``
+      - ``string``
+      - ``""``
+      - Path to the NITO tuning file used to register the ISP auto-control plugin.
+        Required for pipelines that use the Tegra ISP.
+    * - ``capture_buffer_count``
+      - ``int``
+      - ``4``
+      - Number of registered ICP capture buffers per pipeline. GMSL transport accepts values
+        from ``4`` through ``32``. CoE transport requires exactly ``4``.
+    * - ``encoding_desired``
+      - ``string``
+      - ``nv12``
+      - Native ISP output encoding: ``nv12`` or ``nv24``
+    * - ``use_hw_timestamp``
+      - ``bool``
+      - ``true``
+      - Use the capture SOF TSC timestamp converted to ROS time. See `Message
+        Timestamps`_. When ``false``, use the ROS clock when the node processes the frame.
+    * - ``expected_fps``
+      - ``double``
+      - ``30.0``
+      - Expected capture frame rate. Used to express the capture-to-publish latency
+        threshold in frame periods and to bound the out-of-sync detection window for
+        stereo timestamp alignment. Does not change the publish rate.
+    * - ``max_capture_to_publish_latency_frame_periods``
+      - ``double``
+      - ``2.0``
+      - Maximum time from the hardware capture SOF timestamp to entry into the ROS
+        publisher, expressed in ``expected_fps`` frame periods. A frame above the
+        threshold increments its camera's violation count and emits a per-camera
+        warning throttled to once per second. Set to ``0`` to disable the guard. The
+        guard requires ``use_hw_timestamp`` but is independent of ``enable_statistics``.
+    * - ``first_frame_timeout_s``
+      - ``double``
+      - ``5.0``
+      - Seconds to wait for each sensor's first frame after capture starts before timing out and terminating. Set to ``0`` to disable the check.
+    * - ``enable_statistics``
+      - ``bool``
+      - ``false``
+      - Log per-pipeline frame rates and SIPL and application drop counters periodically
+        and after capture stops.
+    * - ``statistics_interval_s``
+      - ``double``
+      - ``60.0``
+      - Statistics reporting interval in seconds. Must be finite and at least ``0.001``.
+    * - ``publish_tf``
+      - ``bool``
+      - ``true``
+      - Broadcast the camera frames on ``/tf_static``. Set ``false`` when the robot's
+        URDF already places them: a rig whose cameras sit on different kinematic
+        branches cannot be described by the single static tree this node emits, and
+        two publishers of the same frame make it ambiguous which parent wins.
+
+Node-Specific Parameters
+""""""""""""""""""""""""
+
+.. |align_stereo_timestamps_desc| replace:: When ``true``, the later arriving frame of each hardware-synced stereo pair (capture times within ``max_timestamp_diff_us``) adopts the first arriving frame's timestamp, so both publish identical timestamps. This is lock-free without blocking. Requires ``use_hw_timestamp`` true.
+
+.. |max_timestamp_diff_us_desc| replace:: In-sync window (microseconds) for ``align_stereo_timestamps``. Pairs farther apart keep their own timestamps and are deemed out of sync. This should be less than half the frame interval. Camera config and transport dependent threshold.
+
+.. tabs::
+
+   .. tab:: Monocular
+
+      ``SiplCameraNode``
+
+      .. list-table::
+          :header-rows: 1
+
+          * - ROS Parameter
+            - Type
+            - Default
+            - Description
+          * - ``camera_link_frame_name``
+            - ``string``
+            - ``camera``
+            - Camera frame. Its optical frame is ``<camera_link_frame_name>_optical``
+          * - ``camera_info_url``
+            - ``string``
+            - ``""``
+            - Path to camera calibration file
+
+   .. tab:: Stereo
+
+      ``SiplStereoCameraNode``
+
+      .. list-table::
+          :header-rows: 1
+
+          * - ROS Parameter
+            - Type
+            - Default
+            - Description
+          * - ``camera_link_frame_name``
+            - ``string``
+            - ``camera``
+            - Stereo rig base frame
+          * - ``left_camera_frame_name``
+            - ``string``
+            - ``stereo_left``
+            - Left camera frame. Its optical frame is ``<left_camera_frame_name>_optical``
+          * - ``right_camera_frame_name``
+            - ``string``
+            - ``stereo_right``
+            - Right camera frame. Its optical frame is ``<right_camera_frame_name>_optical``
+          * - ``camera_info_url``
+            - ``string``
+            - ``""``
+            - Path to left camera calibration file
+          * - ``right_camera_info_url``
+            - ``string``
+            - ``""``
+            - Path to right camera calibration file
+          * - ``align_stereo_timestamps``
+            - ``bool``
+            - ``false``
+            - |align_stereo_timestamps_desc|
+          * - ``max_timestamp_diff_us``
+            - ``double``
+            - ``500.0``
+            - |max_timestamp_diff_us_desc|
+
+   .. tab:: Multi-Camera
+
+      ``SiplMultiCameraNode``
+
+      .. list-table::
+          :header-rows: 1
+
+          * - ROS Parameter
+            - Type
+            - Default
+            - Description
+          * - ``cameras``
+            - ``string[]``
+            - ``[]``
+            - Ordered list of camera names. Each name selects the ``camera.<name>.*``
+              block and is the published topic prefix unless ``topic_namespace`` overrides
+              it. Required and must be non-empty. Names may contain only letters, digits,
+              and underscores.
+          * - ``camera.<name>.sensor_id``
+            - ``int``
+            - *required*
+            - SIPL global sensor id this camera reads from
+          * - ``camera.<name>.frame_name``
+            - ``string``
+            - ``<name>``
+            - TF frame for this camera; its optical frame is ``<frame_name>_optical``
+          * - ``camera.<name>.topic_namespace``
+            - ``string``
+            - ``""``
+            - Namespace for this camera's topics. Empty uses ``<name>``. Set it to publish
+              under a nested namespace, which a camera name cannot express. For example,
+              camera ``head_left`` with ``topic_namespace: head/left`` publishes
+              ``head/left/image_raw``. The namespace is always placed under the node
+              namespace (the ``camera_namespace`` launch argument), and a leading ``/`` is ignored.
+          * - ``camera.<name>.camera_info_url``
+            - ``string``
+            - ``""``
+            - Path to this camera's calibration file
+          * - ``camera.<name>.yuv_color_spec``
+            - ``string``
+            - ``""``
+            - Color space the launch file gives this camera's ``ImageFormatConverterNode``:
+              ``bt709`` for a RAW sensor, ``bt601`` for a YUV422 sensor. Read from the YAML
+              by the launch file only; the node does not use it. Required when
+              ``encoding_desired`` selects a converted encoding, because which value applies
+              depends on the SIPL output the node resolves for that sensor.
+          * - ``stereo_pairs``
+            - ``string[]``
+            - ``[]``
+            - Comma-separated camera-name pairs, for example ``["left,right"]``. Each pair
+              gets its own timestamp aligner and derived stereo baseline transform. A pair is
+              also the only thing that gives a camera a pose under ``camera_link_frame_name``:
+              the left camera defines the rig origin and the right one follows from the
+              calibration. A camera in no pair gets only its optical frame, leaving the robot's
+              URDF to place it.
+          * - ``camera_link_frame_name``
+            - ``string``
+            - ``camera``
+            - Rig base frame for the cameras in ``stereo_pairs``
+          * - ``align_stereo_timestamps``
+            - ``bool``
+            - ``false``
+            - |align_stereo_timestamps_desc|
+          * - ``max_timestamp_diff_us``
+            - ``double``
+            - ``500.0``
+            - |max_timestamp_diff_us_desc|
+
+      The following per-camera parameters let a mixed rig pair sensors with different
+      needs. Each defaults to the node-level value, so a uniform rig can ignore them.
+
+      .. list-table::
+          :header-rows: 1
+
+          * - ROS Parameter
+            - Type
+            - Default
+            - Description
+          * - ``camera.<name>.output``
+            - ``string``
+            - ``auto``
+            - Which SIPL output feeds this camera: ``auto`` resolves ISP0 vs ICP from
+              the platform configuration (refer to `YUV Capture Pipelines and ISP Bypass`_). Specify ``isp0`` or
+              ``icp`` to force it.
+          * - ``camera.<name>.raw_output``
+            - ``bool``
+            - ``false``
+            - Also request the capture output alongside ISP0 for this camera.
+          * - ``camera.<name>.encoding``
+            - ``string``
+            - ``""``
+            - Per-camera override of ``encoding_desired``. Capture (ISP-bypass) pipelines
+              accept ``nv12`` only.
+          * - ``camera.<name>.nito_file``
+            - ``string``
+            - ``""``
+            - Per-camera override of ``nito_file``, for a rig mixing RAW modules that need
+              different ISP tuning.
+
+CoE Parameters
+""""""""""""""
+
+These parameters apply when the platform configuration uses the CoE transport.
+
+.. list-table::
+    :header-rows: 1
+
+    * - ROS Parameter
+      - Type
+      - Default
+      - Description
+    * - ``hsb_name``
+      - ``string``
+      - ``hsb_0``
+      - Holoscan Sensor Bridge (HSB) instance name. Has no runtime effect.
+    * - ``hsb_id``
+      - ``int``
+      - ``0``
+      - ID of the HSB transport that ``interface_name``, ``ip_address``, and ``mac_address`` apply to
+    * - ``interface_name``
+      - ``string``
+      - ``mgbe0_0``
+      - Network interface for the CoE camera
+    * - ``ip_address``
+      - ``string``
+      - ``""``
+      - Camera IP override (empty uses the platform default)
+    * - ``mac_address``
+      - ``string``
+      - ``""``
+      - Camera MAC override (empty uses the platform default)
+
+GMSL Parameters
+"""""""""""""""
+
+These parameters apply when the platform configuration uses the GMSL transport.
+
+.. list-table::
+    :header-rows: 1
+
+    * - ROS Parameter
+      - Type
+      - Default
+      - Description
+    * - ``link_mask``
+      - ``int`` or ``int[]``
+      - ``0x0001``
+      - Bit ``i`` enables link ``i``: ``0x0001`` = channel 0, ``0x0002`` = channel 1,
+        ``0x0004`` = channel 2, ``0x0008`` = channel 3. A single value covers the
+        usual single-transport rig. A platform configuration loaded from
+        ``platform_config_file`` that declares more than one transport takes a list
+        instead, holding one value per transport in the order listed in
+        ``platform_config_file``. Consult the platform-specific camera guide for that order; the node
+        converts each to SIPL's ``EnableMask`` encoding before applying it.
+    * - ``enable_fsync_restart``
+      - ``bool``
+      - ``true``
+      - Restart the Tegra FSYNC generator before capture starts, giving sequentially
+        initialized sensors a common frame trigger. Required for multi-sensor rigs
+        driven by the Tegra FSYNC block (such as Hawk); set ``false`` for rigs that
+        generate frame sync on the deserializer instead. **Applies only to rigs with
+        more than one sensor** — a monocular camera has nothing to align, and
+        restarting a shared group would re-time the other cameras on it.
+    * - ``fsync_group_id``
+      - ``int``
+      - ``0``
+      - FSYNC group to restart when ``enable_fsync_restart`` is ``true``.
+
+
+.. note::
+
+   Only one SIPL camera node per deserializer can run on the system at a time. Refer to `SiplMultiCameraNode`_ for deserializer ownership details.
+   Multiple deserializers can be owned by the same SIPL process, using a ``link_mask`` list with one value per deserializer.
+   Whether the links can capture concurrently depends on the deserializer driver routing each link to a distinct virtual
+   channel. Where it does not, the additional links report ``NOTIF_ERROR_ICP_CAPTURE_FAILURE``
+   or capture timeouts even though all pipelines initialize successfully.
+
+   Terminate a camera node with ``SIGINT`` rather than ``SIGKILL`` as killing it leaves the
+   deserializer configured, and the next ``SetPlatformCfg`` then fails until the board is reset.
+
+.. |package_name| replace:: ``isaac_ros_sipl_camera``
+
+Troubleshooting
+---------------
+
+Isaac ROS Troubleshooting
+^^^^^^^^^^^^^^^^^^^^^^^^^
+
+For solutions to problems with Isaac ROS, see :doc:`troubleshooting </troubleshooting/index>`.
+
+Transient Startup Messages
+^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+Immediately after startup, any of the following messages may occur transiently (values in angle brackets vary):
+
+.. code:: text
+
+   [Sipl Notification] ICP bad input stream on sensor <sensor_id>
+   [Sipl Notification] Frame discontinuity on sensor <sensor_id>, frame <frame_number>
+   [<camera>] Abnormal capture SOF-to-publisher latency: <latency> ms exceeds <threshold> ms threshold (<periods> frame periods at <fps> FPS; violation=<count>)
+
+Typically these are transient and will resolve themselves as streaming stabilizes within seconds. Investigate if they persist.
+
+Stereo Frames Have Different Ages
+^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+The following warning can help identify unusual frame backlog:
+
+.. code:: text
+
+   [<camera>] Abnormal capture SOF-to-publisher latency: <latency> ms exceeds <threshold> ms threshold (<periods> frame periods at <fps> FPS; violation=<count>)
+
+Look for repeated warnings for one eye and a reproducible age difference between left and right frames that arrive together.
+Differences close to multiples of a frame period (about 33 ms at 30 FPS) match this issue.
+
+One known cause is sequential sensor startup while shared frame synchronization (FSYNC) is already active,
+allowing the sensors to start on different pulses. Check the camera module driver's FSYNC startup sequence.
+
+Transient warning or both eyes becoming equally old does not establish
+this issue.
+
+SIPL CoE Camera Not Found
+^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+For any issues with CoE camera detection, see the
+:doc:`Eagle CoE Stereo Camera Setup </getting_started/sensors/eagle_setup>` guide.
+
+.. _sipl_camera_group_permissions:
+
+SIPL Camera Fails to Initialize: Missing Permissions
+^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+Symptom
+"""""""
+
+The node starts up with preflight checks for device groups access and may log permission related initialization errors such as any of the following:
+
+.. code:: text
+
+   SIPL permission preflight failed: missing access for device group(s):
+   SIPL permission preflight failed: Tegra FSYNC restart requires read/write access to /dev/fsync-group:
+   NvRmMemInitNvmap failed: error Permission denied
+   NvSciBufModuleOpen failed. nvSciStatus: 50
+
+Solution
+""""""""
+
+Verify and configure the required device permissions in :ref:`Set Up Development Environment <sipl_camera_device_permissions>`.
+
+SIPL Camera Produces No Frames
+^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+Symptom
+"""""""
+
+The SIPL camera node initializes (``SIPL Camera initialized``) but no frames arrive, and after
+``first_frame_timeout_s`` (default 5 s) the node fails with:
+
+.. code:: text
+
+   [FATAL] [sipl_stereo_camera]: [left] No frames from sensor 0 within 5.0s. Verify the camera connection.
+
+Solution
+""""""""
+
+There are many potential reasons the cameras fail to produce frames. Below are some possible reasons:
+
+The Eagle CoE camera may flakily fail to produce frames after initializing but will recover after restarting the node.
+
+Confirm that the GMSL board has 12 V power and that the camera is on the channel corresponding to the ``link_mask`` parameter.
+
+For the Hawk GMSL camera, the Jetson might not be booted with the correct camera device tree.
+Re-run the readiness checks in the :doc:`Hawk GMSL Stereo Camera Setup </getting_started/sensors/hawk_setup>`
+guide and confirm that ``v4l2-ctl --list-devices`` reports ``ar0234``.
+
+HSB fails to initialize with error "Address already in use"
+^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+Symptom
+"""""""
+
+Unable to bind to initialize HSB and configure the HSB transport driver. You see the following error message:
+
+.. code:: bash
+
+   [HSB] Error configuring driver: bind failed with errno=98: "Address already in use"
+
+Solution
+""""""""
+
+Another Holoscan instance may still be running. Check and stop it:
+
+.. code:: bash
+
+    ps aux | grep hololink
+
+If there is output, kill the process if it is safe to do so:
+
+.. code:: bash
+
+    kill -9 <pid>
+
+SIPL Headers or Libraries Not Found
+^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+Symptom
+"""""""
+
+You see the following error message when building the package:
+
+.. code-block:: text
+
+    CMake Error: SIPL headers not found at: /usr/src/jetson_sipl_api/sipl/include
+
+Solution
+""""""""
+
+1. Install the SIPL libraries through NVIDIA SDK Manager.
+
+2. Verify that the SIPL libraries and headers are present:
+
+   .. code-block:: bash
+
+       ls /usr/lib/aarch64-linux-gnu/nvidia/libnvsipl*
+       ls /usr/src/jetson_sipl_api/sipl/include/
+
+Invalid MAC or IP Address Format
+^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+Symptom
+"""""""
+
+.. code-block:: text
+
+    Invalid MAC address format, expected XX:XX:XX:XX:XX:XX
+    Invalid IP address format, expected XXX.XXX.XXX.XXX
+
+Solution
+""""""""
+
+- Make sure to retrieve the CoE camera's specific MAC and IP addresses. Refer to the :doc:`Eagle CoE Stereo Camera Setup </getting_started/sensors/eagle_setup>` guide for instructions.
+- Use colon-separated hex format for MAC addresses: ``8c:1f:64:6d:70:03``
+- Use dotted decimal format for IP addresses: ``192.168.1.2``
+- Verify that the addresses match the camera documentation or EEPROM data.
+
+HSB ID Mismatch
+^^^^^^^^^^^^^^^
+
+Symptom
+"""""""
+
+.. code-block:: text
+
+    No matching transport found for override: hsb_id=X
+    No matching camera found for override: hsb_id=X
+
+Solution
+""""""""
+
+1. Verify that the ``hsb_id`` parameter matches the platform configuration.
+2. Check the HSB ID in the camera system config.
+3. For VB1940, the default HSB ID is typically ``0``.
+4. Verify that the HSB ID matches across transport and camera configuration.

@@ -60,6 +60,24 @@ ros2_nodes - input converters (message → tensor)
    * - ``command/joint/velocity``
      - ``isaac_ros_deploy_interfaces/msg/JointCommand``
      -
+   * - ``command/joint/position``, ``command/joint/velocity``
+     - ``isaac_ros_deploy_interfaces/msg/ReferenceMotionTrajectory``
+     - select via ``source_message_type``; ``[1, J]``, or ``[1, T, J]`` with temporal metadata
+   * - ``command/body/position``
+     - ``isaac_ros_deploy_interfaces/msg/ReferenceMotionTrajectory`` *(default)*
+     - ``[1, B, 3]``, or ``[1, T, B, 3]`` with temporal metadata
+   * - ``command/body/rotation``
+     - ``isaac_ros_deploy_interfaces/msg/ReferenceMotionTrajectory``
+     - select via ``source_message_type``; xyzw, ``[1, B, 4]`` or ``[1, T, B, 4]``
+   * - ``command/body/linear_velocity``, ``command/body/angular_velocity``
+     - ``isaac_ros_deploy_interfaces/msg/ReferenceMotionTrajectory`` *(default)*
+     - ``[1, B, 3]``, or ``[1, T, B, 3]`` with temporal metadata
+
+In the ``ReferenceMotionTrajectory`` shapes, ``J`` is the number of joints and ``B`` the
+number of bodies in the trajectory (``joint_names`` and ``body_names``), and ``T`` is the
+number of samples on the input's temporal axis. Without temporal metadata the input holds
+the reference at the evaluation time. The runtime selects and reorders the joints and bodies
+that the input's ``element_names`` list. Refer to :doc:`../concepts/reference_motions`.
 
 ros2_nodes - output converters (tensor → message)
 -------------------------------------------------
@@ -89,7 +107,8 @@ into one ``JointCommand``).
    * - ``body_rot_target``, ``body_ang_vel_target``
      - ``isaac_ros_deploy_interfaces/msg/BodyCommand`` (2-D only)
    * - ``velocity_command``
-     - ``geometry_msgs/msg/Twist``
+     - ``geometry_msgs/msg/Twist`` *(default)* or ``…/TwistStamped``; select
+       via ``output_message_type``
 
 ros2_control - state interface converters (interfaces → tensor)
 ---------------------------------------------------------------

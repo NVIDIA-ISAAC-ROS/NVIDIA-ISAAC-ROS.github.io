@@ -49,4 +49,28 @@ Performance
 
 .. include:: /performance/tables/isaac_ros_graphs.rst
 
+Benchmark selection
+-------------------
+
+:ir_repo:`benchmark_catalog.json <isaac_ros_benchmark> <benchmark_catalog.json>`
+lists runnable benchmark launcher names (without ``.py``) and platform
+exclusions with reasons. Benchmarks added to the list run on all listed
+platforms unless excluded. Remove obsolete benchmarks from it.
+Exclusions apply to the listed hardware and current benchmark model configuration;
+review memory-related exclusions when either changes.
+
+List benchmarks for a platform:
+
+.. code-block:: bash
+
+   python3 scripts/benchmark_catalog.py --platform orin_nano
+
+After installation, the equivalent command is
+``ros2 run isaac_ros_benchmark benchmark_catalog.py --platform orin_nano``.
+
+Direct benchmark launches do not apply these exclusions automatically. Use the
+selection when choosing workloads for your hardware.
+
+Run the selection tests with ``python3 scripts/test_benchmark_catalog.py``.
+
 .. |repo_name| replace:: Isaac ROS Benchmark

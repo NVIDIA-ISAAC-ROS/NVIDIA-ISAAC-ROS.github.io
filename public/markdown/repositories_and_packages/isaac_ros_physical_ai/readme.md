@@ -56,4 +56,4 @@ Please visit the [Isaac ROS Documentation](https://nvidia-isaac-ros.github.io/re
 
 ## Latest
 
-Update 2026-11-16: Restored the Unitree G1 GR00T reference architecture on ROS 2 Lyrical Luth, including teleoperation, recording, and policy deployment
+Update 2026-12-18: Compatibility and integration updates for the Isaac ROS 5.2.0 release

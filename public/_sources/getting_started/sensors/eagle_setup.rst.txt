@@ -15,7 +15,7 @@ Host System Compatibility
 This guide is verified with the following host hardware and JetPack configuration:
 
 * **Jetson AGX Thor Developer Kit**.
-* **JetPack :ir_jetpack_version:.1** (:ir_l4t_version:`<upper>`.1).
+* **JetPack :ir_jetpack_version:** (:ir_l4t_version:`<upper>`).
 
 CoE camera streaming uses Thor's CoE capture path through its MGBE interface enabled by the SIPL framework.
 
@@ -66,13 +66,21 @@ This tutorial assumes you have completed the instructions in
       ethtool $EN0 | grep Link
 
 #. Clone the `Holoscan Sensor Bridge <https://github.com/nvidia-holoscan/holoscan-sensor-bridge>`__ repository.
-   For JetPack :ir_jetpack_version:.0, use the ``release-2.7.0`` branch.
+   This guide was validated on JetPack :ir_jetpack_version: using the release branch below.
 
    .. code:: bash
 
       export HOLOSCAN_BRANCH=2.7.0
       git clone --branch release-$HOLOSCAN_BRANCH --depth 1 https://github.com/nvidia-holoscan/holoscan-sensor-bridge.git
       cd holoscan-sensor-bridge
+
+#. Install the SIPL and Multimedia APIs matching the host's Jetson Linux release before building the HSB container. Repeat this installation after updating Jetson Linux.
+
+   The HSB build copies these API files from the host. Refresh them explicitly to avoid reusing files from an earlier release.
+
+   The following commands target Jetson Linux :ir_l4t_version:`<upper>`. Confirm the host release in ``/etc/nv_tegra_release`` before using them:
+
+   .. include:: /_snippets/install_sipl_multimedia_apis.rst
 
 #. Build the demo container with the ``--igpu`` flag. This is the only valid
    Hololink container GPU configuration for Thor AGX hardware:

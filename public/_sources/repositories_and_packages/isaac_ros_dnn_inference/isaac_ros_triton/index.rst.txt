@@ -138,6 +138,7 @@ ROS Parameter               Type            Default                  Description
 ``model_name``              ``string``      ``''``                   The name of your model. Under ``model_repository_paths``, there should be a directory with this name, and it should align with the model name in the model configuration under this directory  E.g. ``peoplesemsegnet_shuffleseg``
 ``max_batch_size``          ``uint16_t``    ``8``                    The maximum batch size allowed for the model. It should align with the model configuration
 ``num_concurrent_requests`` ``uint16_t``    ``10``                   The number of requests the Triton server can take at a time. This should be set according to the tensor publisher frequency
+``enable_gpu_metrics``      ``bool``        ``false``                Enable Triton GPU utilization, memory, power, and energy telemetry
 ``input_tensor_names``      ``string list`` ``['input_tensor']``     A list of tensor names to be bound to specified input bindings names. Bindings occur in sequential order, so the first name here will be mapped to the first name in input_binding_names
 ``input_binding_names``     ``string list`` ``['']``                 A list of input tensor binding names specified by model E.g. ``['input_2:0']``
 ``input_tensor_formats``    ``string list`` ``['']``                 A list of input tensor NITROS formats. This should be given in sequential order E.g. ``['nitros_tensor_list_nchw_rgb_f32']``
@@ -152,7 +153,7 @@ ROS Topics Subscribed
 ============== ==================================================================================================================================================================== =======================
 ROS Topic      Type                                                                                                                                                                 Description
 ============== ==================================================================================================================================================================== =======================
-``tensor_pub`` :ir_repo:`isaac_ros_tensor_list_interfaces/TensorList <isaac_ros_common> <isaac_ros_tensor_list_interfaces/msg/TensorList.msg>`                                      The input tensor stream
+``tensor_pub`` :ir_repo:`isaac_ros_tensor_msgs/TensorList <isaac_ros_common> <isaac_ros_tensor_msgs/msg/TensorList.msg>`                                                            The input tensor stream
 ============== ==================================================================================================================================================================== =======================
 
 ROS Topics Published
@@ -161,7 +162,7 @@ ROS Topics Published
 ============== ==================================================================================================================================================================== ==========================================================
 ROS Topic      Type                                                                                                                                                                 Description
 ============== ==================================================================================================================================================================== ==========================================================
-``tensor_sub`` :ir_repo:`isaac_ros_tensor_list_interfaces/TensorList <isaac_ros_common> <isaac_ros_tensor_list_interfaces/msg/TensorList.msg>`                                      The tensor list of output tensors from the model inference
+``tensor_sub`` :ir_repo:`isaac_ros_tensor_msgs/TensorList <isaac_ros_common> <isaac_ros_tensor_msgs/msg/TensorList.msg>`                                                            The tensor list of output tensors from the model inference
 ============== ==================================================================================================================================================================== ==========================================================
 
 .. |package_name| replace:: ``isaac_ros_triton``
